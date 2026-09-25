@@ -1,0 +1,25 @@
+{
+  // Cartella dove LaTeX Workshop scrive i file generati (.aux, .log, PDF...).
+  // %DIR% = cartella del file principale (doc/) → output in doc/build/
+  "latex-workshop.latex.outDir": "%DIR%/build",
+
+  // Compila sempre il documento completo, anche se si sta modificando
+  // una sezione: i file in sections/ da soli non compilano.
+  "latex-workshop.latex.rootFile.useSubFile": false,
+
+  // File principale del documento (quello con \documentclass).
+  // "**/" = cerca in qualunque sottocartella del workspace.
+  "latex-workshop.latex.search.rootFiles.include": ["**/doc/Relazione.tex"],
+
+  // Nasconde i file ausiliari dall'Esplora Risorse di VS Code.
+  // Restano sul disco: per escluderli da Git c'è il .gitignore.
+  "files.exclude": {
+    "**/*.aux": true,
+    "**/*.log": true,
+    "**/*.toc": true,
+    "**/*.out": true,
+    "**/*.fls": true,
+    "**/*.fdb_latexmk": true,
+    "**/*.synctex.gz": true
+  }
+}
