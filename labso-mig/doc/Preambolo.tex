@@ -1,0 +1,66 @@
+% ===============================================
+% Pacchetti e comandi comuni a tuttie le sezioni
+% ===============================================
+
+% Lingua e codifica
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+
+% Font e impaginazione
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage{microtype}
+\linespread{1.08}
+\setlength{\parskip}{0.55em}
+\setlength{\parindent}{0pt}
+\usepackage{titlesec}
+\titleformat{\chapter}[hang]{\fontsize{22}{27}\selectfont\bfseries}{\thechapter}{1em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{1.5em}
+
+% Grafica, colori, figure
+\usepackage{graphicx}
+\graphicspath{{img/}}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+
+% Codice
+\usepackage{listings}
+\definecolor{codebg}{RGB}{247,247,250}
+\definecolor{codeframe}{RGB}{210,210,218}
+\definecolor{codekey}{RGB}{140,30,40}
+\definecolor{codestr}{RGB}{30,90,140}
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  framesep=6pt,
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  breaklines=true,
+  showstringspaces=false,
+  keywordstyle=\color{codekey}\bfseries,
+  stringstyle=\color{codestr},
+  columns=fullflexible
+}
+
+% Link
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Comando per le immagini ----------
+% Nel testo:  \slideimg{nome-file}{didascalia}
+% Cerca doc/img/nome-file.png; se manca, mostra un riquadro col nome
+\newcommand{\slideimg}[2]{%
+\begin{figure}[H]
+\centering
+\IfFileExists{img/#1.png}
+{\setlength{\fboxsep}{3pt}\fbox{\includegraphics[width=0.9\textwidth]{img/#1.png}}}
+{\fbox{\parbox[c][3.2cm][c]{0.88\textwidth}{\centering\itshape\small
+[ Manca l'immagine: \texttt{img/#1.png} ]}}}
+\caption{#2}
+\end{figure}%
+}
