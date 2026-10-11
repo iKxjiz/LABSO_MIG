@@ -23,7 +23,7 @@ public class InputHandler implements Runnable {
             boolean loop = true;
             while (loop) {
                 String request = userInput.nextLine();
-                String[] requestBody = request.split(" ");
+                String[] requestBody = request.split("\\s+", 3);
                 
                 if (Thread.interrupted()) {
                     remote.println("quit");
@@ -60,23 +60,35 @@ public class InputHandler implements Runnable {
     }
 
     private void handleListdata(PrintWriter remote, String[] requestBody) {
-        if (requestBody.length < 2 || requestBody[1] == null) {
-            remote.println(requestBody[0]);
+        final String USAGE_ERROR_MSG = "Incorrect command usage. \n"
+                + "Usage: listdata <local|remote>";
+        if (requestBody.length < 2) {
+            System.out.println(USAGE_ERROR_MSG);
             return;
         }
+
         String requestType = requestBody[1];
-        if (requestType.equals("local")) {
-            //to be implemented
-        } else if (requestType.equals("remote")) {
-            remote.println("listdata remote");
+        switch(requestType) {
+            case "local" -> {
+                //[TO-DO]
+            }
+            case "remote" -> {
+                remote.println("listdata remote");
+            }
+            default -> {
+                System.out.println(USAGE_ERROR_MSG);
+            }
         }
     }
 
     private void handleAdd(PrintWriter remote, String[] requestBody) {
+        final String USAGE_ERROR_MSG = "Incorrect command usage. \n"
+                + "Usage: add <resource name> <content>";
         if (requestBody.length < 3) {
-            remote.println(requestBody[0]);
+            System.out.println(USAGE_ERROR_MSG);
             return;
         }
+
         String resourceName = requestBody[1];
         String resourceContent = requestBody[2];
         //to be further implemented
