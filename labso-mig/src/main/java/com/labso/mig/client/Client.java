@@ -21,6 +21,7 @@ public class Client {
             Thread aggregatorReceiver = new Thread(new AggregatorReceiver(socket, inputHandler));
 
             inputHandler.start();
+            aggregatorReceiver.start();
 
             try {
                 inputHandler.join();
