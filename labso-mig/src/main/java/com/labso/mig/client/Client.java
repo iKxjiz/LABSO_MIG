@@ -17,24 +17,16 @@ public class Client {
             Socket socket = new Socket(host, port);
             System.out.println("Connected to server");
 
-            /*
-             * Delega la gestione di input/output a due thread separati, uno per inviare
-             * messaggi e uno per leggerli
-             * 
-             */
             Thread inputHandler = new Thread(new InputHandler(socket));
+            Thread aggregatorReceiver = new Thread(new AggregatorReceiver(socket, inputHandler));
 
             inputHandler.start();
 
             try {
-                /* rimane in attesa che sender e receiver terminino la loro esecuzione */
                 inputHandler.join();
                 socket.close();
                 System.out.println("Socket closed.");
             } catch (InterruptedException e) {
-                /*
-                 * se qualcuno interrompe questo thread nel frattempo, terminiamo
-                 */
                 return;
             }
 
