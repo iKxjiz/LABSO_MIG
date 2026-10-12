@@ -1,6 +1,5 @@
 package com.labso.mig.client;
 
-import java.io.IOException;
 import java.net.Socket;
 
 public class Client {
@@ -31,8 +30,8 @@ public class Client {
                 return;
             }
 
-        } catch (IOException e) {
-            System.err.println("IOException caught: " + e);
+        } catch (Exception e) {
+            System.err.println("Error while connecting to Aggregator: " + e);
             e.printStackTrace();
         }
     }
