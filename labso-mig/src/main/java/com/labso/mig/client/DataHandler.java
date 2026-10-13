@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.LinkedHashMap;
 import java.util.Set;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -27,7 +29,7 @@ public class DataHandler{
 
         @Override 
         public String toString() {
-            String output = "Misurazioni: \n";
+            String output = "Measurements: \n";
             for (String key : getKeys()) {
                 output += "- " + key + "\n";
             }
@@ -45,6 +47,10 @@ public class DataHandler{
     private Path file;
     private Gson gson;
     private LocalMeasurements localMeasurements;
+
+    private final ReentrantReadWriteLock RW_LOCK = new ReentrantReadWriteLock();
+    private final Lock READ_LOCK = RW_LOCK.readLock();
+    private final Lock WRITE_LOCK = RW_LOCK.writeLock();
 
     public DataHandler(String peerIdentity) throws IOException{
         createDirectory();
@@ -82,31 +88,39 @@ public class DataHandler{
     }
 
     /**
-     * [TO - DO]
-     * Da rendere sicuro per multi-thread
-     * sarà un metodo in sola lettura
-     * Dovrebbe essere utile lasciarlo come set per
-     * poter fare confronti veloci tra peer diversi
+     * Metodo che permette di ottenere il set di misurazioni
+     * possedute dal nodo. </br> Il metodo permette la lettura da
+     * parte di molteplici thread lettori, oppure da un singolo 
+     * thread scrittore, seguendo le regole del ReentrantRWLock.
      * 
-     * dovrebbe servire da mandare al nodo aggregatore
-     *
-     * @return
+     * @return il suddetto Set di chiavi (misurazioni).
      */
     public Set<String> getLocalMeasurementsSet() {
-        Set<String> keySet = this.localMeasurements.getKeys();
-        return keySet;
+        READ_LOCK.lock();
+        try {
+            Set<String> keySet = Set.copyOf(this.localMeasurements.getKeys());
+            return keySet;
+        } finally {
+            READ_LOCK.unlock();
+        }
     }
 
     /**
-     * [TO - DO]
-     * Da rendere sicuro per multi-thread, è un metodo
-     * in sola lettura, dovrebbe servire per la
-     * realizzazione di "listdata local"
+     * Metodo che permette di ottenere le misurazioni possedute
+     * dal nodo sotto forma testuale, risponde alle esigenze del
+     * comando "listdata local" del nodo. </br> Il metodo permette
+     * la lettura da parte di molteplici lettori, oppure da un singolo
+     * thread scrittore, seguendo le regole del ReentrantRWLock.
      * 
-     * @return
+     * @return la stringa delle misurazioni già formattata.
      */
     public String listLocalData() {
-        return this.localMeasurements.toString();
+        READ_LOCK.lock();
+        try {
+            return this.localMeasurements.toString();
+        } finally {
+            READ_LOCK.unlock();
+        }
     }
 
 
