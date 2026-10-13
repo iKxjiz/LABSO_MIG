@@ -30,6 +30,20 @@ public class ResourceTable {
         return id;     
     }
 
+    public synchronized boolean addResource(String peerId, String resourceName){
+        Peer peer = peers.get(peerId); 
+        if (peer == null){
+            throw new IllegalArgumentException("Peer non registrato: " + peerId);
+        } 
+
+        LinkedHashSet<Peer> holders = resources.get(resourceName); 
+        if (holders == null){
+            holders = new LinkedHashSet<>();
+            resources.put(resourceName, holders); 
+        }
+        return holders.add(peer); 
+    }
+
     private static boolean isValidId(String id) {
        return id.matches("PEER_\\d{1,9}");
     }
