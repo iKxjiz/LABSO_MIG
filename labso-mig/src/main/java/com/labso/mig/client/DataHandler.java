@@ -6,8 +6,8 @@ import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.Set;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -15,10 +15,23 @@ import com.google.gson.GsonBuilder;
 public class DataHandler{
 
     private static class LocalMeasurements {
-        public Map<String, String> measurements;
+        private final LinkedHashMap<String, String> MEASUREMENTS;
 
-        public LocalMeasurements(Map<String, String> data) {
-            this.measurements = data;
+        public LocalMeasurements(LinkedHashMap<String, String> data) {
+            this.MEASUREMENTS = data;
+        }
+
+        public Set<String> getKeys() {
+            return MEASUREMENTS.keySet();
+        }
+
+        @Override 
+        public String toString() {
+            String output = "Misurazioni: \n";
+            for (String key : getKeys()) {
+                output += "- " + key + "\n";
+            }
+            return output;
         }
     }
 
@@ -55,7 +68,7 @@ public class DataHandler{
 
             //Gestisce file vuoto o appena creato
             if (this.localMeasurements == null) {
-                this.localMeasurements = new LocalMeasurements(new HashMap<>());
+                this.localMeasurements = new LocalMeasurements(new LinkedHashMap<>());
                 needsSaving = true;
             }
         } 
@@ -67,6 +80,35 @@ public class DataHandler{
             save();
         }
     }
+
+    /**
+     * [TO - DO]
+     * Da rendere sicuro per multi-thread
+     * sarà un metodo in sola lettura
+     * Dovrebbe essere utile lasciarlo come set per
+     * poter fare confronti veloci tra peer diversi
+     * 
+     * dovrebbe servire da mandare al nodo aggregatore
+     *
+     * @return
+     */
+    public Set<String> getLocalMeasurementsSet() {
+        Set<String> keySet = this.localMeasurements.getKeys();
+        return keySet;
+    }
+
+    /**
+     * [TO - DO]
+     * Da rendere sicuro per multi-thread, è un metodo
+     * in sola lettura, dovrebbe servire per la
+     * realizzazione di "listdata local"
+     * 
+     * @return
+     */
+    public String listLocalData() {
+        return this.localMeasurements.toString();
+    }
+
 
     /**
      * Probabilmente da migliorare
