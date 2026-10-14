@@ -1,8 +1,12 @@
 package com.labso.mig.aggregator;
 
+import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashSet; 
-import java.util.Map; 
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.TreeMap; 
 
 public class ResourceTable {
     private final Map<String, LinkedHashSet<Peer>> resources = new HashMap<>(); 
@@ -50,6 +54,28 @@ public class ResourceTable {
             throw new IllegalArgumentException("Peer non registrato: " + peerId);
         }
         peer.disconnect(); 
+    }
+
+    public synchronized Map<String, List<String>> listData() {
+        Map<String, List<String>> listdata = new TreeMap<>(); 
+
+        for (Entry<String,LinkedHashSet<Peer>> e : resources.entrySet()){
+            List<String> availablePeers = new ArrayList<>(); 
+            String resourceName = e.getKey(); 
+            LinkedHashSet<Peer> resourcePeers = e.getValue(); 
+            
+            for (Peer peer : resourcePeers) {
+                if (peer.isAvailable()){
+                    availablePeers.add(peer.getId());
+                } 
+            }
+            
+            if (!availablePeers.isEmpty()){
+                listdata.put(resourceName, availablePeers); 
+            }
+        }
+
+        return listdata; 
     }
 
     private static boolean isValidId(String id) {
