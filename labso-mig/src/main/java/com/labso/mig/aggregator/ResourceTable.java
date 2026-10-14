@@ -44,6 +44,14 @@ public class ResourceTable {
         return holders.add(peer); 
     }
 
+    public synchronized void disconnect(String peerId){
+        Peer peer = peers.get(peerId); 
+        if (peer == null) {
+            throw new IllegalArgumentException("Peer non registrato: " + peerId);
+        }
+        peer.disconnect(); 
+    }
+
     private static boolean isValidId(String id) {
        return id.matches("PEER_\\d{1,9}");
     }
