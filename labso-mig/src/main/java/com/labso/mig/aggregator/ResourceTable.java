@@ -102,6 +102,26 @@ public class ResourceTable {
         return null; 
     }
 
+    public synchronized boolean removeEntry(String peerId, String resourceName){
+        Peer peer = peers.get(peerId);
+        if (peer == null){
+            throw new IllegalArgumentException("Unregistered peer: " + peerId); 
+        }
+        
+        LinkedHashSet<Peer> holders = resources.get(resourceName); 
+        if (holders == null){
+            return false; 
+        }
+
+        boolean removed = holders.remove(peer);  
+
+        if(holders.isEmpty()){
+            resources.remove(resourceName); 
+        }
+        
+        return removed;
+    }
+
     private static boolean isValidId(String id) {
        return id.matches("PEER_\\d{1,9}");
     }
