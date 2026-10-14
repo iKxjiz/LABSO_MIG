@@ -37,7 +37,7 @@ public class ResourceTable {
     public synchronized boolean addResource(String peerId, String resourceName){
         Peer peer = peers.get(peerId); 
         if (peer == null){
-            throw new IllegalArgumentException("Peer non registrato: " + peerId);
+            throw new IllegalArgumentException("Unregistered peer: " + peerId);
         } 
 
         LinkedHashSet<Peer> holders = resources.get(resourceName); 
@@ -51,7 +51,7 @@ public class ResourceTable {
     public synchronized void disconnect(String peerId){
         Peer peer = peers.get(peerId); 
         if (peer == null) {
-            throw new IllegalArgumentException("Peer non registrato: " + peerId);
+            throw new IllegalArgumentException("Unregistered peer: " + peerId);
         }
         peer.disconnect(); 
     }
