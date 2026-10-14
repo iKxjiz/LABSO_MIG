@@ -78,6 +78,30 @@ public class ResourceTable {
         return listdata; 
     }
 
+    public synchronized PeerAddress choosePeer(String resourceName) {
+        LinkedHashSet<Peer> holders = resources.get(resourceName); 
+        Peer targetPeer = null;
+
+        if (holders == null) {
+            return null; 
+        }
+
+        for (Peer peer : holders){
+            if (peer.isAvailable()) {
+                targetPeer = peer;
+                break;
+            }
+        }
+
+        if (targetPeer != null){
+            holders.remove(targetPeer);
+            holders.add(targetPeer);
+            return new PeerAddress(targetPeer.getId(), targetPeer.getIp(), targetPeer.getPort());
+        }
+        
+        return null; 
+    }
+
     private static boolean isValidId(String id) {
        return id.matches("PEER_\\d{1,9}");
     }
