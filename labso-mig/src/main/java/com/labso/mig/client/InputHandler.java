@@ -8,16 +8,16 @@ import java.util.Scanner;
 public class InputHandler implements Runnable {
 
     Socket socket;
+    DataHandler dataHandler;
 
-    public InputHandler(Socket socket) {
+    public InputHandler(Socket socket, DataHandler dataHandler) {
         this.socket = socket;
+        this.dataHandler = dataHandler;
     }
 
     @Override
     public void run() {
-        Scanner userInput = new Scanner(System.in);
-
-        try {
+        try (Scanner userInput = new Scanner(System.in)) {
             PrintWriter remote = new PrintWriter(this.socket.getOutputStream(), true);
             
             boolean loop = true;
@@ -30,9 +30,10 @@ public class InputHandler implements Runnable {
                     break;
                 }
                 
-                /* no need to set a separate case
-                for download command as it's handled
-                server-side.
+                /* [TO - DO]
+                aggiungere dei controlli che blocchino il
+                thread finché l'inizializzazione del nodo 
+                non è completa.
                  */
                 switch(requestBody[0]) {
                     case "listdata" -> {
@@ -54,8 +55,6 @@ public class InputHandler implements Runnable {
         } catch (IOException e) {
             System.err.println("IOException caught: " + e);
             e.printStackTrace();
-        } finally {
-            userInput.close();
         }
     }
 
@@ -70,7 +69,7 @@ public class InputHandler implements Runnable {
         String requestType = requestBody[1];
         switch(requestType) {
             case "local" -> {
-                //[TO-DO]
+                dataHandler.listLocalData();
             }
             case "remote" -> {
                 remote.println("listdata remote");
@@ -85,13 +84,18 @@ public class InputHandler implements Runnable {
         final String USAGE_ERROR_MSG = "Incorrect command usage. \n"
                 + "Usage: add <resource name> <content>";
         if (requestBody.length < 3) {
-            System.out.println(USAGE_ERROR_MSG);
+            System.err.println(USAGE_ERROR_MSG);
             return;
         }
 
         String resourceName = requestBody[1];
         String resourceContent = requestBody[2];
-        //to be further implemented
+        try {
+            dataHandler.addMeasurement(resourceName, resourceContent);
+        } catch (IOException e) {
+            System.err.println("[TO - DO]");
+        }
+        //[TO - DO] parte di comunicazione con l'aggregatore
     }
 
 }
