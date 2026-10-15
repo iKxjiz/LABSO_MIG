@@ -8,9 +8,11 @@ import java.util.Scanner;
 public class ClientHandler implements Runnable {
 
     private final Socket socket; 
+    private final ResourceTable table; 
 
-    public ClientHandler(Socket socket){
+    public ClientHandler(Socket socket, ResourceTable table){
         this.socket = socket; 
+        this.table = table; 
     } 
 
     @Override 

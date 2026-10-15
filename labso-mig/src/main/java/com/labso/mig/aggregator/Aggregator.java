@@ -23,10 +23,11 @@ public class Aggregator {
         
         try (ServerSocket serverSocket = new ServerSocket(port)){
             System.out.println("Listening on port: " + port);
+            ResourceTable table = new ResourceTable(); 
             while (true) {
                 Socket socket = serverSocket.accept();
                 System.out.println(socket.getInetAddress() + " connected");
-                Thread clientHandler = new Thread(new ClientHandler(socket));
+                Thread clientHandler = new Thread(new ClientHandler(socket, table));
                 clientHandler.start();
             }
         } catch (IllegalArgumentException e){
