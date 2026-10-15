@@ -33,11 +33,11 @@ public class DataHandler{
 
         @Override 
         public String toString() {
-            String output = "Measurements: \n";
+            StringBuilder output = new StringBuilder("Measurements: \n");
             for (String key : getKeys()) {
-                output += "- " + key + "\n";
+                output.append("- ").append(key).append("\n");
             }
-            return output;
+            return output.toString();
         }
     }
 
