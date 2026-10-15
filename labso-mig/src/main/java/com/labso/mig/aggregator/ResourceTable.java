@@ -9,11 +9,15 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.TreeMap; 
 
+// Tabella condivisa dell'aggregatore: peer registrati e chi possiede quali rilevazioni
 public class ResourceTable {
+    // Per ogni rilevazione, i peer che la possiedono
     private final Map<String, LinkedHashSet<Peer>> resources = new HashMap<>(); 
+    // Tutti i peer registrati, anche quelli disconnessi
     private final Map<String, Peer> peers = new HashMap<>(); 
     private int nextId = 1;
     
+    // Registra un peer (o lo riconnette con il suo vecchio id) e restituisce l'id
     public synchronized String registerPeer(String previousId, String ip, int port){
         if (previousId != null) {
             Peer known = peers.get(previousId); 
@@ -35,6 +39,7 @@ public class ResourceTable {
         return id;     
     }
 
+    // Aggiunge una rilevazione a un peer: false se ce l'aveva già
     public synchronized boolean addResource(String peerId, String resourceName){
         Peer peer = peers.get(peerId); 
         if (peer == null){
@@ -49,6 +54,7 @@ public class ResourceTable {
         return holders.add(peer); 
     }
 
+    // Segna il peer come non disponibile, le sue rilevazioni restano
     public synchronized void disconnect(String peerId){
         Peer peer = peers.get(peerId); 
         if (peer == null) {
@@ -57,6 +63,7 @@ public class ResourceTable {
         peer.disconnect(); 
     }
 
+    // Copia delle rilevazioni con i peer disponibili che le possiedono
     public synchronized Map<String, List<String>> listData() {
         Map<String, List<String>> listdata = new TreeMap<>(); 
 
@@ -79,6 +86,7 @@ public class ResourceTable {
         return listdata; 
     }
 
+    // Sceglie a turno un peer disponibile con la rilevazione, null se non ce n'è
     public synchronized PeerAddress choosePeer(String resourceName) {
         LinkedHashSet<Peer> holders = resources.get(resourceName); 
         Peer targetPeer = null;
@@ -103,6 +111,7 @@ public class ResourceTable {
         return null; 
     }
 
+    // Toglie il peer dai possessori dopo un download fallito: false se non c'era
     public synchronized boolean removeEntry(String peerId, String resourceName){
         Peer peer = peers.get(peerId);
         if (peer == null){
@@ -123,6 +132,7 @@ public class ResourceTable {
         return removed;
     }
 
+    // Gli altri peer connessi, ordinati per id; lista vuota se non ce ne sono
     public synchronized List<PeerAddress> listPeers(String peerId){
         if (peers.get(peerId) == null){
             throw new IllegalArgumentException("Unregistered peer: " + peerId); 
@@ -139,10 +149,12 @@ public class ResourceTable {
         return activePeers; 
     }
 
+    // Controlla che l'id sia nel formato PEER_<numero>
     private static boolean isValidId(String id) {
        return id.matches("PEER_\\d{1,9}");
     }
 
+    // Ricava il numero dall'id (PEER_7 -> 7)
     private static int peerNumber(String peerId){ 
         return Integer.parseInt(peerId.substring("PEER_".length())); 
     }
