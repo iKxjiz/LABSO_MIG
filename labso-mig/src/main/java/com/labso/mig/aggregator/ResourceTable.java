@@ -23,7 +23,7 @@ public class ResourceTable {
             }
 
             if (known == null && isValidId(previousId)){
-                int n = Integer.parseInt(previousId.substring("PEER_".length()));
+                int n = peerNumber(previousId); 
                 nextId = Math.max(nextId, n + 1); 
                 peers.put(previousId, new Peer(previousId, ip, port)); 
                 return previousId; 
