@@ -135,15 +135,13 @@ public class DataHandler{
      * 
      * @param key Il nome della misurazione
      * @param measurement Il valore della misurazione
+     * @throws IOException
      */
-    public void addMeasurement(String key, String measurement) {
-        final String ERR_MSSG = "An Error occurred while adding a measurement";
+    public void addMeasurement(String key, String measurement) throws IOException {
         WRITE_LOCK.lock();
         try {   
             this.localMeasurements.put(key, measurement);
             save(); // niente deadlock perché è reentrant
-        } catch (IOException e) {
-            System.err.println(ERR_MSSG + e.getMessage());
         } finally {
             WRITE_LOCK.unlock();
         }

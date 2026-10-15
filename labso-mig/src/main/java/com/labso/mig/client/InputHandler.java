@@ -8,9 +8,11 @@ import java.util.Scanner;
 public class InputHandler implements Runnable {
 
     Socket socket;
+    DataHandler dataHandler;
 
-    public InputHandler(Socket socket) {
+    public InputHandler(Socket socket, DataHandler dataHandler) {
         this.socket = socket;
+        this.dataHandler = dataHandler;
     }
 
     @Override
@@ -70,7 +72,7 @@ public class InputHandler implements Runnable {
         String requestType = requestBody[1];
         switch(requestType) {
             case "local" -> {
-                //[TO-DO]
+                dataHandler.listLocalData();
             }
             case "remote" -> {
                 remote.println("listdata remote");
@@ -85,13 +87,18 @@ public class InputHandler implements Runnable {
         final String USAGE_ERROR_MSG = "Incorrect command usage. \n"
                 + "Usage: add <resource name> <content>";
         if (requestBody.length < 3) {
-            System.out.println(USAGE_ERROR_MSG);
+            System.err.println(USAGE_ERROR_MSG);
             return;
         }
 
         String resourceName = requestBody[1];
         String resourceContent = requestBody[2];
-        //to be further implemented
+        try {
+            dataHandler.addMeasurement(resourceName, resourceContent);
+        } catch (IOException e) {
+            System.err.println("[TO - DO]");
+        }
+        //[TO - DO] parte di comunicazione con l'aggregatore
     }
 
 }
