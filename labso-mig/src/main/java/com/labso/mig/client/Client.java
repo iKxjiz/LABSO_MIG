@@ -15,7 +15,7 @@ public class Client {
         try {
             Socket socket = new Socket(host, port);
             System.out.println("Connected to server");
-
+            
             Thread inputHandler = new Thread(new InputHandler(socket));
             Thread aggregatorReceiver = new Thread(new AggregatorReceiver(socket, inputHandler));
 

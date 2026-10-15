@@ -10,16 +10,13 @@ public class InputHandler implements Runnable {
     Socket socket;
     DataHandler dataHandler;
 
-    public InputHandler(Socket socket, DataHandler dataHandler) {
+    public InputHandler(Socket socket) {
         this.socket = socket;
-        this.dataHandler = dataHandler;
     }
 
     @Override
     public void run() {
-        Scanner userInput = new Scanner(System.in);
-
-        try {
+        try (Scanner userInput = new Scanner(System.in)) {
             PrintWriter remote = new PrintWriter(this.socket.getOutputStream(), true);
             
             boolean loop = true;
@@ -56,8 +53,6 @@ public class InputHandler implements Runnable {
         } catch (IOException e) {
             System.err.println("IOException caught: " + e);
             e.printStackTrace();
-        } finally {
-            userInput.close();
         }
     }
 
@@ -99,6 +94,10 @@ public class InputHandler implements Runnable {
             System.err.println("[TO - DO]");
         }
         //[TO - DO] parte di comunicazione con l'aggregatore
+    }
+
+    public void setDataHandler(DataHandler dataHandler) {
+        this.dataHandler = dataHandler;
     }
 
 }
