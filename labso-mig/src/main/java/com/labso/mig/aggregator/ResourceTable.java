@@ -1,6 +1,7 @@
 package com.labso.mig.aggregator;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -122,8 +123,28 @@ public class ResourceTable {
         return removed;
     }
 
+    public synchronized List<PeerAddress> listPeers(String peerId){
+        if (peers.get(peerId) == null){
+            throw new IllegalArgumentException("Unregistered peer: " + peerId); 
+        }
+        
+        List<PeerAddress> activePeers = new ArrayList<>(); 
+        for (Peer p : peers.values()){
+            if (p.getId().equals(peerId) || !p.isAvailable()){
+                continue; 
+            }
+            activePeers.add(new PeerAddress(p.getId(), p.getIp(), p.getPort())); 
+        }
+        activePeers.sort(Comparator.comparingInt(peerAddress -> peerNumber(peerAddress.id())));
+        return activePeers; 
+    }
+
     private static boolean isValidId(String id) {
        return id.matches("PEER_\\d{1,9}");
+    }
+
+    private static int peerNumber(String peerId){ 
+        return Integer.parseInt(peerId.substring("PEER_".length())); 
     }
 
 }
