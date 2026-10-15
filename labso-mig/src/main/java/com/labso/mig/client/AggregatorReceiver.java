@@ -8,10 +8,12 @@ public class AggregatorReceiver implements Runnable {
 
     Socket socket;
     Thread sender;
+    DataHandler dataHandler;
 
-    public AggregatorReceiver(Socket s, Thread sender) {
+    public AggregatorReceiver(Socket s, Thread sender, DataHandler dataHandler) {
         this.socket = s;
         this.sender = sender;
+        this.dataHandler = dataHandler;
     }
 
     @Override
@@ -24,6 +26,11 @@ public class AggregatorReceiver implements Runnable {
                 if (response.equals("quit")) {
                     break;
                 }
+
+                /* [TO-DO]
+                aggiungere che quando si riceve la peer identity
+                si inizializza il DataHandler.
+                 */
 
             }
         } catch (IOException e) {

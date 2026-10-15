@@ -10,8 +10,9 @@ public class InputHandler implements Runnable {
     Socket socket;
     DataHandler dataHandler;
 
-    public InputHandler(Socket socket) {
+    public InputHandler(Socket socket, DataHandler dataHandler) {
         this.socket = socket;
+        this.dataHandler = dataHandler;
     }
 
     @Override
@@ -29,9 +30,10 @@ public class InputHandler implements Runnable {
                     break;
                 }
                 
-                /* no need to set a separate case
-                for download command as it's handled
-                server-side.
+                /* [TO - DO]
+                aggiungere dei controlli che blocchino il
+                thread finché l'inizializzazione del nodo 
+                non è completa.
                  */
                 switch(requestBody[0]) {
                     case "listdata" -> {
@@ -94,10 +96,6 @@ public class InputHandler implements Runnable {
             System.err.println("[TO - DO]");
         }
         //[TO - DO] parte di comunicazione con l'aggregatore
-    }
-
-    public void setDataHandler(DataHandler dataHandler) {
-        this.dataHandler = dataHandler;
     }
 
 }

@@ -56,7 +56,13 @@ public class DataHandler{
     private final Lock READ_LOCK = RW_LOCK.readLock();
     private final Lock WRITE_LOCK = RW_LOCK.writeLock();
 
-    public DataHandler(String peerIdentity) throws IOException{
+    private volatile boolean isInitialized;
+
+    public DataHandler() {
+        this.isInitialized = false;
+    }
+
+    public void initialize(String peerIdentity) throws IOException{
         createDirectory();
 
         String peerFile = peerIdentity.toUpperCase() + ".json";
@@ -89,6 +95,7 @@ public class DataHandler{
         if (needsSaving) {
             save();
         }
+        this.isInitialized = true;
     }
 
     /**
@@ -161,6 +168,10 @@ public class DataHandler{
         } finally { 
             WRITE_LOCK.unlock();
         }
+    }
+
+    public boolean isInitialized() {
+        return this.isInitialized;
     }
 
 
