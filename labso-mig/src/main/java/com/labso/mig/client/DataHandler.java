@@ -27,6 +27,10 @@ public class DataHandler{
             return MEASUREMENTS.keySet();
         }
 
+        public void put(String key, String value) {
+            this.MEASUREMENTS.put(key, value);
+        }
+
         @Override 
         public String toString() {
             String output = "Measurements: \n";
@@ -123,15 +127,41 @@ public class DataHandler{
         }
     }
 
+    /**
+     * Metodo che si occupa di aggiornare la mappa locale di
+     * misurazioni del nodo e di salvarle su disco. Il metodo permette
+     * la scrittura da parte di un singolo thread per volta,
+     * seguendo le regole del ReentrantRWLock.
+     * 
+     * @param key Il nome della misurazione
+     * @param measurement Il valore della misurazione
+     */
+    public void addMeasurement(String key, String measurement) {
+        final String ERR_MSSG = "An Error occurred while adding a measurement";
+        WRITE_LOCK.lock();
+        try {   
+            this.localMeasurements.put(key, measurement);
+            save(); // niente deadlock perché è reentrant
+        } catch (IOException e) {
+            System.err.println(ERR_MSSG + e.getMessage());
+        } finally {
+            WRITE_LOCK.unlock();
+        }
+    }
+
 
     /**
-     * Probabilmente da migliorare
+     * Metodo che permette di salvare la mappa di misurazioni
+     * su file [nome_peer].json.
      * 
      * @throws IOException
      */
-    private synchronized void save() throws IOException{
+    private void save() throws IOException{
+        WRITE_LOCK.lock();
         try (Writer fileWriter = Files.newBufferedWriter(this.file)) {
             gson.toJson(this.localMeasurements, LocalMeasurements.class, fileWriter);
+        } finally { 
+            WRITE_LOCK.unlock();
         }
     }
 
