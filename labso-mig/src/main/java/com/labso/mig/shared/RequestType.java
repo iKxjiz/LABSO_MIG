@@ -8,5 +8,6 @@ public enum RequestType {
     LIST_PEERS, // Altri peer connessi
     DOWNLOAD_REQUEST, // Chiede da quale peer scaricare una rilevazione
     DOWNLOAD_FAILED, // Download fallito, serve un altro peer
+    DOWNLOAD_DONE, // Download riuscito, il token si rilascia
     QUIT // Il peer si disconnette
 }
