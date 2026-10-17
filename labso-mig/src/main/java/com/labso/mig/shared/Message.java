@@ -45,5 +45,8 @@ public class Message {
 
     public Status getStatus() { return this.status;}
 
-    public JsonElement getRequestBody() { return this.requestBody;}
+    // Converte il body nel tipo richiesto e null se invece manca
+    public <T> T getBody(Class<T> type) {
+        return GSON.fromJson(requestBody, type); 
+    }
 }
