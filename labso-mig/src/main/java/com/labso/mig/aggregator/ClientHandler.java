@@ -7,12 +7,12 @@ import java.util.Scanner;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.labso.mig.shared.AssignedId;
 import com.labso.mig.shared.Message;
-import com.labso.mig.shared.Registration;
 import com.labso.mig.shared.RequestType;
-import com.labso.mig.shared.ResourceName;
-import com.labso.mig.shared.Status; 
+import com.labso.mig.shared.Status;
+import com.labso.mig.shared.body.AssignedId;
+import com.labso.mig.shared.body.Registration;
+import com.labso.mig.shared.body.ResourceName; 
 
 public class ClientHandler implements Runnable {
 
