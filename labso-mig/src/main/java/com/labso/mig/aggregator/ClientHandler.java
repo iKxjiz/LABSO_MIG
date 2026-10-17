@@ -11,6 +11,7 @@ import com.labso.mig.shared.AssignedId;
 import com.labso.mig.shared.Message;
 import com.labso.mig.shared.Registration;
 import com.labso.mig.shared.RequestType;
+import com.labso.mig.shared.ResourceName;
 import com.labso.mig.shared.Status; 
 
 public class ClientHandler implements Runnable {
@@ -61,6 +62,9 @@ public class ClientHandler implements Runnable {
                     case PEER_INITIALIZATION -> {
                         handleRegistration(request, out); 
                     }
+                    case ADD_RESOURCE -> {
+                        handleAddResource(request, out); 
+                    }
                     case QUIT -> {
                         if (peerId != null) {
                             table.disconnect(peerId);
@@ -108,6 +112,31 @@ public class ClientHandler implements Runnable {
         String ip = socket.getInetAddress().getHostAddress(); 
         peerId = table.registerPeer(body.previousId(), ip, body.port());
         out.println(Message.response(type, Status.OK, new AssignedId(peerId)).toJson()); 
+    }
+
+    // Aggiunge una rilevazione del peer: ALREADY_PRESENT se ce l'aveva già
+    private void handleAddResource(Message request, PrintWriter out){
+        RequestType type = RequestType.ADD_RESOURCE; 
+        ResourceName body; 
+        try{
+            body = request.getBody(ResourceName.class);
+        } catch (JsonParseException e) {
+            sendError(out, type, "Malformed resource"); 
+            return; 
+        }
+
+        if (body == null || body.name() == null || !body.name().matches("\\S+")){
+            sendError(out, type, "Invalid resource name"); 
+            return; 
+        }
+
+        Status status; 
+        if (table.addResource(peerId, body.name())) {
+            status = Status.OK;
+        } else {
+            status = Status.ALREADY_PRESENT;
+        }
+        out.println(Message.response(type, status, null).toJson());
     }
 
     // Manda una risposta ERROR con il motivo
