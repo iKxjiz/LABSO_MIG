@@ -50,6 +50,12 @@ public class ClientHandler implements Runnable {
                     continue; 
                 } 
 
+                // prima di registrarsi si può solo fare PEER_INITIALIZATION o QUIT
+                if (peerId == null && type != RequestType.PEER_INITIALIZATION && type != RequestType.QUIT){
+                    sendError(out, type, "Peer not registered"); 
+                    continue; 
+                } 
+
                 // Questa parte va ancora finita. 
                 switch(type){
                     case PEER_INITIALIZATION -> {
