@@ -5,6 +5,12 @@ import java.io.PrintWriter;
 import java.net.Socket;
 import java.util.Scanner; 
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.labso.mig.shared.Message;
+import com.labso.mig.shared.RequestType;
+import com.labso.mig.shared.Status; 
+
 public class ClientHandler implements Runnable {
 
     private final Socket socket; 
@@ -24,22 +30,31 @@ public class ClientHandler implements Runnable {
         {
             boolean loop = true; 
             while (loop && in.hasNextLine()) {
-                String request = in.nextLine();
-                String[] command = request.split("\\s+", 2); 
+                String line = in.nextLine();
+                 
+                Message request; 
+                try {
+                    request = Message.fromJson(line);
 
-                switch(command[0]){
-                    case "listdata" -> {
-                        out.println("listdata requested from " + socket.getInetAddress()); 
-                    }
-                    case "add" -> {
-                        out.println("add requested from" + socket.getInetAddress()); 
-                    }
-                    case "quit" -> {
-                        out.println(request);
+                } catch (JsonParseException e) {
+                    sendError(out, null, "Malformed message"); 
+                    continue; 
+                }
+
+                RequestType type = request.getRequestType();
+                if (type == null){
+                    sendError(out, null, "Unknown request type"); 
+                    continue; 
+                } 
+
+                // Questa parte va ancora finita. 
+                switch(type){
+                    case QUIT -> {
+                        out.println(Message.response(RequestType.QUIT, Status.OK, null).toJson());
                         loop = false; 
-                    }
+                    } 
                     default -> {
-                        out.println("Unknown command : " + request);
+                        sendError(out, type, "da finire");
                     }
                 }
             }
@@ -47,6 +62,12 @@ public class ClientHandler implements Runnable {
             System.out.println("Connection error: " + e);
         }
         System.out.println(this.socket.getInetAddress() + " disconnected");
+    }
+
+    private void sendError(PrintWriter out, RequestType type, String message){
+        JsonObject body = new JsonObject(); 
+        body.addProperty("message", message);
+        out.println(Message.response(type, Status.ERROR, body).toJson()); 
     }
     
 }
