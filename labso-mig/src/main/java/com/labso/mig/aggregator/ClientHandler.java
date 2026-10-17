@@ -50,12 +50,21 @@ public class ClientHandler implements Runnable {
                     continue; 
                 } 
 
+                // prima di registrarsi si può solo fare PEER_INITIALIZATION o QUIT
+                if (peerId == null && type != RequestType.PEER_INITIALIZATION && type != RequestType.QUIT){
+                    sendError(out, type, "Peer not registered"); 
+                    continue; 
+                } 
+
                 // Questa parte va ancora finita. 
                 switch(type){
                     case PEER_INITIALIZATION -> {
                         handleRegistration(request, out); 
                     }
                     case QUIT -> {
+                        if (peerId != null) {
+                            table.disconnect(peerId);
+                        }
                         out.println(Message.response(RequestType.QUIT, Status.OK, null).toJson());
                         loop = false; 
                     } 
@@ -66,6 +75,10 @@ public class ClientHandler implements Runnable {
             }
         } catch (IOException e){
             System.out.println("Connection error: " + e);
+        } finally {
+            if (peerId != null){
+                table.disconnect(peerId);
+            }
         }
         System.out.println(this.socket.getInetAddress() + " disconnected");
     }

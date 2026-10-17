@@ -7,6 +7,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+
+import com.labso.mig.shared.PeerAddress;
+
 import java.util.TreeMap; 
 
 // Tabella condivisa dell'aggregatore: peer registrati e chi possiede quali rilevazioni
