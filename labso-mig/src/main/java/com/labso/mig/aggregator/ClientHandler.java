@@ -5,10 +5,19 @@ import java.io.PrintWriter;
 import java.net.Socket;
 import java.util.Scanner; 
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.labso.mig.shared.AssignedId;
+import com.labso.mig.shared.Message;
+import com.labso.mig.shared.Registration;
+import com.labso.mig.shared.RequestType;
+import com.labso.mig.shared.Status; 
+
 public class ClientHandler implements Runnable {
 
     private final Socket socket; 
     private final ResourceTable table; 
+    private String peerId = null;
 
     public ClientHandler(Socket socket, ResourceTable table){
         this.socket = socket; 
@@ -24,22 +33,34 @@ public class ClientHandler implements Runnable {
         {
             boolean loop = true; 
             while (loop && in.hasNextLine()) {
-                String request = in.nextLine();
-                String[] command = request.split("\\s+", 2); 
+                String line = in.nextLine();
+                 
+                Message request; 
+                try {
+                    request = Message.fromJson(line);
 
-                switch(command[0]){
-                    case "listdata" -> {
-                        out.println("listdata requested from " + socket.getInetAddress()); 
+                } catch (JsonParseException e) {
+                    sendError(out, null, "Malformed message"); 
+                    continue; 
+                }
+
+                RequestType type = request.getRequestType();
+                if (type == null){
+                    sendError(out, null, "Unknown request type"); 
+                    continue; 
+                } 
+
+                // Questa parte va ancora finita. 
+                switch(type){
+                    case PEER_INITIALIZATION -> {
+                        handleRegistration(request, out); 
                     }
-                    case "add" -> {
-                        out.println("add requested from" + socket.getInetAddress()); 
-                    }
-                    case "quit" -> {
-                        out.println(request);
+                    case QUIT -> {
+                        out.println(Message.response(RequestType.QUIT, Status.OK, null).toJson());
                         loop = false; 
-                    }
+                    } 
                     default -> {
-                        out.println("Unknown command : " + request);
+                        sendError(out, type, "da finire");
                     }
                 }
             }
@@ -47,6 +68,40 @@ public class ClientHandler implements Runnable {
             System.out.println("Connection error: " + e);
         }
         System.out.println(this.socket.getInetAddress() + " disconnected");
+    }
+
+    // Registra il peer della sessione e gli comunica il suo id
+    private void handleRegistration(Message request, PrintWriter out){
+        RequestType type = RequestType.PEER_INITIALIZATION;
+        
+        if (peerId != null){
+            sendError(out, type, "Peer already registered"); 
+            return; 
+        }
+
+        Registration body; 
+        try {
+            body = request.getBody(Registration.class); 
+        } catch (JsonParseException e) {
+            sendError(out, type, "Malformed registration"); 
+            return; 
+        }
+
+        if (body == null || body.port() < 1 || body.port() > 65535){
+            sendError(out, type, "Invalid registration"); 
+            return; 
+        }
+
+        String ip = socket.getInetAddress().getHostAddress(); 
+        peerId = table.registerPeer(body.previousId(), ip, body.port());
+        out.println(Message.response(type, Status.OK, new AssignedId(peerId)).toJson()); 
+    }
+
+    // Manda una risposta ERROR con il motivo
+    private void sendError(PrintWriter out, RequestType type, String message){
+        JsonObject body = new JsonObject(); 
+        body.addProperty("message", message);
+        out.println(Message.response(type, Status.ERROR, body).toJson()); 
     }
     
 }
