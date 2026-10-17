@@ -62,6 +62,9 @@ public class ClientHandler implements Runnable {
                         handleRegistration(request, out); 
                     }
                     case QUIT -> {
+                        if (peerId != null) {
+                            table.disconnect(peerId);
+                        }
                         out.println(Message.response(RequestType.QUIT, Status.OK, null).toJson());
                         loop = false; 
                     } 
@@ -72,6 +75,10 @@ public class ClientHandler implements Runnable {
             }
         } catch (IOException e){
             System.out.println("Connection error: " + e);
+        } finally {
+            if (peerId != null){
+                table.disconnect(peerId);
+            }
         }
         System.out.println(this.socket.getInetAddress() + " disconnected");
     }
