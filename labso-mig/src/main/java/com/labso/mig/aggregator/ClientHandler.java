@@ -7,7 +7,9 @@ import java.util.Scanner;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.labso.mig.shared.AssignedId;
 import com.labso.mig.shared.Message;
+import com.labso.mig.shared.Registration;
 import com.labso.mig.shared.RequestType;
 import com.labso.mig.shared.Status; 
 
@@ -15,6 +17,7 @@ public class ClientHandler implements Runnable {
 
     private final Socket socket; 
     private final ResourceTable table; 
+    private String peerId = null;
 
     public ClientHandler(Socket socket, ResourceTable table){
         this.socket = socket; 
@@ -49,6 +52,9 @@ public class ClientHandler implements Runnable {
 
                 // Questa parte va ancora finita. 
                 switch(type){
+                    case PEER_INITIALIZATION -> {
+                        handleRegistration(request, out); 
+                    }
                     case QUIT -> {
                         out.println(Message.response(RequestType.QUIT, Status.OK, null).toJson());
                         loop = false; 
@@ -64,6 +70,34 @@ public class ClientHandler implements Runnable {
         System.out.println(this.socket.getInetAddress() + " disconnected");
     }
 
+    // Registra il peer della sessione e gli comunica il suo id
+    private void handleRegistration(Message request, PrintWriter out){
+        RequestType type = RequestType.PEER_INITIALIZATION;
+        
+        if (peerId != null){
+            sendError(out, type, "Peer already registered"); 
+            return; 
+        }
+
+        Registration body; 
+        try {
+            body = request.getBody(Registration.class); 
+        } catch (JsonParseException e) {
+            sendError(out, type, "Malformed registration"); 
+            return; 
+        }
+
+        if (body == null || body.port() < 1 || body.port() > 65535){
+            sendError(out, type, "Invalid registration"); 
+            return; 
+        }
+
+        String ip = socket.getInetAddress().getHostAddress(); 
+        peerId = table.registerPeer(body.previousId(), ip, body.port());
+        out.println(Message.response(type, Status.OK, new AssignedId(peerId)).toJson()); 
+    }
+
+    // Manda una risposta ERROR con il motivo
     private void sendError(PrintWriter out, RequestType type, String message){
         JsonObject body = new JsonObject(); 
         body.addProperty("message", message);
