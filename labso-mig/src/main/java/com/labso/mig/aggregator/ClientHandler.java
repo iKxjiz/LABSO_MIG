@@ -3,11 +3,9 @@ package com.labso.mig.aggregator;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.Socket;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
-import java.util.Set;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
