@@ -38,8 +38,7 @@ public class AggregatorReceiver implements Runnable {
 
     @Override
     public void run() {
-        try {
-            Scanner from = new Scanner(this.socket.getInputStream());
+        try (Scanner from = new Scanner(this.socket.getInputStream())) {
             while (true) {
                 String response = from.nextLine();
                 Message responseMessage = Message.fromJson(response);
@@ -49,19 +48,17 @@ public class AggregatorReceiver implements Runnable {
                         handlePeerInitialization(responseMessage);
                     }
                     case ADD_RESOURCES -> {
-                        handleAdd(responseMessage);
+                        handleAddResources(responseMessage);
                     }
                     case ADD_RESOURCE -> {
-                        handleAdd(responseMessage);
+                        handleAddResource(responseMessage);
                     }
                     case LIST_DATA -> {
                         handleListData(responseMessage);
                     }
-                    default -> {
-                        
+                    default -> {   
                     }
                 }
-
             }
         } catch (IOException e) {
             System.err.println("IOException caught: " + e);
@@ -84,12 +81,33 @@ public class AggregatorReceiver implements Runnable {
         }
     }
 
-    private void handleAdd(Message responseMessage) throws IOException {
+    private void handleAddResources(Message responseMessage) throws IOException {
         if (responseMessage.getStatus() == Status.OK) {
             firstResourcesLatch.countDown();
         } else if (responseMessage.getStatus() == Status.ERROR) {
             String errorMsg = responseMessage.getBody(ErrorBody.class).message();
             throw new IOException(errorMsg);
+        }
+    }
+
+    private void handleAddResource(Message responseMessage) throws IOException {
+        final String MSG_OK = "Resource added to both Aggregator and Peer successfully";
+        final String MSG_ALRP = "Resource was already present in the Aggregator," +
+                                "locally overwritten successfully";
+
+        switch (responseMessage.getStatus()) {
+            case OK -> {
+                System.out.println(MSG_OK);
+            }
+            case ALREADY_PRESENT -> {
+                System.out.println(MSG_ALRP);
+            }
+            case ERROR -> {
+                String errorMsg = responseMessage.getBody(ErrorBody.class).message();
+                throw new IOException(errorMsg);
+            }
+            default -> {
+            }
         }
     }
 
@@ -113,4 +131,3 @@ public class AggregatorReceiver implements Runnable {
         }
     }
 }
-
