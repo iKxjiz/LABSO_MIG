@@ -12,6 +12,7 @@ import com.labso.mig.shared.Message;
 import com.labso.mig.shared.RequestType;
 import com.labso.mig.shared.Status;
 import com.labso.mig.shared.body.AssignedId;
+import com.labso.mig.shared.body.ErrorBody;
 import com.labso.mig.shared.body.Registration;
 import com.labso.mig.shared.body.RemoteResources;
 import com.labso.mig.shared.body.ResourceName;
@@ -180,7 +181,7 @@ public class ClientHandler implements Runnable {
 
     // Manda una risposta ERROR con il motivo
     private void sendError(PrintWriter out, RequestType type, String message){
-        Error errorMsg = new Error(message);
+        ErrorBody errorMsg = new ErrorBody(message);
         out.println(Message.response(type, Status.ERROR, errorMsg).toJson()); 
     }
     
