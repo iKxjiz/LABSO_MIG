@@ -28,9 +28,19 @@ public class Message {
         return new Message(requestType, null, requestBody); 
     }
 
+    // Richieste dal client: no status, no body
+    public static Message request(RequestType requestType) {
+        return new Message(requestType, null, null);
+    }
+
     // Risposta dell'aggregatore: stesso tipo della richiesta più l'esito
     public static Message response(RequestType requestType, Status status, Object requestBody){
         return new Message(requestType, status, requestBody); 
+    }
+
+    // Risposte dell'aggregatore: no body
+    public static Message response(RequestType requestType, Status status) {
+        return new Message(requestType, status, null);
     }
 
     // Converte il messaggio in una riga JSON da mandare sul socket 

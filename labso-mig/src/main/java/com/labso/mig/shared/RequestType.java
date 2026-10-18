@@ -4,7 +4,7 @@ package com.labso.mig.shared;
 public enum RequestType {
     PEER_INITIALIZATION, // Registrazione del peer all'aggregatore
     ADD_RESOURCE, // Il peer aggiunge una nuova rilevazione
-    ADD_RESOURCES, // Il peer aggiunge tutte le rilevazioni possedute
+    ADD_RESOURCES, // Il peer comunica le risorse possedute all'inizio
     LIST_DATA, // Rilevazioni presenti sulla rete
     LIST_PEERS, // Altri peer connessi
     DOWNLOAD_REQUEST, // Chiede da quale peer scaricare una rilevazione

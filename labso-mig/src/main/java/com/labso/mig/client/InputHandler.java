@@ -1,18 +1,30 @@
 package com.labso.mig.client;
 
+import com.google.gson.Gson;
+import com.labso.mig.shared.Message;
+import com.labso.mig.shared.RequestType;
+import com.labso.mig.shared.body.MultipleResources;
+import com.labso.mig.shared.body.Registration;
+import com.labso.mig.shared.body.ResourceName;
+
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.util.Scanner;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
 
 public class InputHandler implements Runnable {
 
-    Socket socket;
-    DataHandler dataHandler;
+    private Socket socket;
+    private DataHandler dataHandler;
+    private CountDownLatch initLatch;
+    private Gson gson = new Gson();
 
-    public InputHandler(Socket socket, DataHandler dataHandler) {
+    public InputHandler(Socket socket, DataHandler dataHandler, CountDownLatch initLatch) {
         this.socket = socket;
         this.dataHandler = dataHandler;
+        this.initLatch = initLatch;
     }
 
     @Override
@@ -20,6 +32,18 @@ public class InputHandler implements Runnable {
         try (Scanner userInput = new Scanner(System.in)) {
             PrintWriter remote = new PrintWriter(this.socket.getOutputStream(), true);
             
+            //Inizializzazione del peer e wait fino a inizializzazione completata
+            try {
+                initializePeer(remote);
+                initLatch.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+
+            //Prima comunicazione delle risorse possedute
+            handleFirstComm(remote);
+
             boolean loop = true;
             while (loop) {
                 String request = userInput.nextLine();
@@ -30,11 +54,6 @@ public class InputHandler implements Runnable {
                     break;
                 }
                 
-                /* [TO - DO]
-                aggiungere dei controlli che blocchino il
-                thread finché l'inizializzazione del nodo 
-                non è completa.
-                 */
                 switch(requestBody[0]) {
                     case "listdata" -> {
                         handleListdata(remote, requestBody);
@@ -58,6 +77,13 @@ public class InputHandler implements Runnable {
         }
     }
 
+    private void handleFirstComm(PrintWriter remote) {
+        Set<String> initialMeasurements = this.dataHandler.getLocalMeasurementsSet();
+        String output =
+                outputWithBody(RequestType.ADD_RESOURCES, new MultipleResources(initialMeasurements));
+        remote.println(output);
+    }
+
     private void handleListdata(PrintWriter remote, String[] requestBody) {
         final String USAGE_ERROR_MSG = "Incorrect command usage. \n"
                 + "Usage: listdata <local|remote>";
@@ -72,7 +98,8 @@ public class InputHandler implements Runnable {
                 dataHandler.listLocalData();
             }
             case "remote" -> {
-                remote.println("listdata remote");
+                Message request = Message.request(RequestType.LIST_DATA);
+                remote.println(request.toJson());
             }
             default -> {
                 System.out.println(USAGE_ERROR_MSG);
@@ -80,7 +107,7 @@ public class InputHandler implements Runnable {
         }
     }
 
-    private void handleAdd(PrintWriter remote, String[] requestBody) {
+    private void handleAdd(PrintWriter remote, String[] requestBody) throws IOException {
         final String USAGE_ERROR_MSG = "Incorrect command usage. \n"
                 + "Usage: add <resource name> <content>";
         if (requestBody.length < 3) {
@@ -90,13 +117,26 @@ public class InputHandler implements Runnable {
 
         String resourceName = requestBody[1];
         String resourceContent = requestBody[2];
-        try {
-            dataHandler.addMeasurement(resourceName, resourceContent);
-        } catch (IOException e) {
-            System.err.println("[TO - DO]");
-        }
-        //[TO - DO] parte di comunicazione con l'aggregatore
+        dataHandler.addMeasurement(resourceName, resourceContent);
+
+        String output = outputWithBody(RequestType.ADD_RESOURCE, new ResourceName(resourceName));
+        remote.println(output);
     }
 
+    private void initializePeer(PrintWriter remote) {
+        //[TO - DO] ottenere dal peerserver la porta
+        String output = outputWithBody(RequestType.PEER_INITIALIZATION, new Registration(5001));
+        remote.println(output);
+    }
+
+
+    // --- --- --- ---
+    // --- Helpers ---
+    // --- --- --- ---
+    private String outputWithBody(RequestType requestType, Object body) {
+        Message message = Message.request(requestType, body);
+        return message.toJson();
+    }
 }
+
 
