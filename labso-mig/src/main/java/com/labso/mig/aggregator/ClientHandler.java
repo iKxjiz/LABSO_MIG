@@ -3,6 +3,7 @@ package com.labso.mig.aggregator;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.Socket;
+import java.util.List;
 import java.util.Scanner; 
 
 import com.google.gson.JsonObject;
@@ -11,6 +12,8 @@ import com.labso.mig.shared.Message;
 import com.labso.mig.shared.RequestType;
 import com.labso.mig.shared.Status;
 import com.labso.mig.shared.body.AssignedId;
+import com.labso.mig.shared.body.PeerAddress;
+import com.labso.mig.shared.body.PeerList;
 import com.labso.mig.shared.body.Registration;
 import com.labso.mig.shared.body.ResourceName; 
 
@@ -71,6 +74,9 @@ public class ClientHandler implements Runnable {
                         }
                         out.println(Message.response(RequestType.QUIT, Status.OK, null).toJson());
                         loop = false; 
+                    }
+                    case LIST_PEERS -> {
+                        handleListPeers(out);
                     } 
                     default -> {
                         sendError(out, type, "da finire");
@@ -137,6 +143,17 @@ public class ClientHandler implements Runnable {
             status = Status.ALREADY_PRESENT;
         }
         out.println(Message.response(type, status, null).toJson());
+    }
+
+    // Ritorna la lista dei nodi sensori attivi
+    private void handleListPeers(PrintWriter out) {
+    RequestType type = RequestType.LIST_PEERS;
+    
+    List<PeerAddress> peerList = this.table.listPeers(this.peerId);
+    
+    PeerList responseBody = new PeerList(peerList);
+
+    out.println(Message.response(type, Status.OK, responseBody).toJson());
     }
 
     // Manda una risposta ERROR con il motivo
