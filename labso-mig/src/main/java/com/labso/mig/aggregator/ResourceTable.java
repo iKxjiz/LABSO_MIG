@@ -57,6 +57,7 @@ public class ResourceTable {
         return holders.add(peer); 
     }
 
+    // Aggiunge tutte le rilevazioni del peer insieme (i nomi arrivano già controllati)
     public synchronized void addResources(String peerId, Set<String> names){ 
         if (peers.get(peerId) == null){
             throw new IllegalArgumentException("Unregistered peer: " + peerId); 

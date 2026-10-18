@@ -93,7 +93,8 @@ public class ClientHandler implements Runnable {
                         }
                     }
                 } catch (IllegalArgumentException e){
-                    // errore interno alla tabella, lo si segnala e la sessione continua 
+                    // - errore interno alla tabella, lo si segnala e la sessione continua 
+                    // - catturata in un solo punto che non fa crollare ne la sessione ne l’aggregatore
                     System.out.println("Internal error: " + e); 
                     sendError(out, type, "Internal error"); 
                 }
