@@ -145,15 +145,12 @@ public class ClientHandler implements Runnable {
         out.println(Message.response(type, status, null).toJson());
     }
 
-    // Ritorna la lista dei nodi sensori attivi
+    // Elenca gli altri peer connessi (escluso chi chiede)
     private void handleListPeers(PrintWriter out) {
     RequestType type = RequestType.LIST_PEERS;
     
-    List<PeerAddress> peerList = this.table.listPeers(this.peerId);
-    
-    PeerList responseBody = new PeerList(peerList);
-
-    out.println(Message.response(type, Status.OK, responseBody).toJson());
+    List<PeerAddress> peerList = table.listPeers(peerId);
+    out.println(Message.response(type, Status.OK, new PeerList(peerList)).toJson());
     }
 
     // Manda una risposta ERROR con il motivo
