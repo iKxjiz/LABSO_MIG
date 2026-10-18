@@ -63,33 +63,38 @@ public class ClientHandler implements Runnable {
                     continue; 
                 } 
 
-                // Questa parte va ancora finita. 
-                switch(type){
-                    case PEER_INITIALIZATION -> {
-                        handleRegistration(request, out); 
-                    }
-                    case ADD_RESOURCE -> {
-                        handleAddResource(request, out); 
-                    }
-                    case ADD_RESOURCES -> {
-                        handleAddResources(request, out); 
-                    }
-                    case LIST_DATA -> {
-                        handleListData(out); 
-                    }
-                    case LIST_PEERS -> {
-                        handleListPeers(out);
-                    }
-                    case QUIT -> {
-                        if (peerId != null) {
-                            table.disconnect(peerId);
+                try {
+                    switch(type){
+                        case PEER_INITIALIZATION -> {
+                            handleRegistration(request, out); 
                         }
-                        out.println(Message.response(RequestType.QUIT, Status.OK, null).toJson());
-                        loop = false; 
+                        case ADD_RESOURCE -> {
+                            handleAddResource(request, out); 
+                        }
+                        case ADD_RESOURCES -> {
+                            handleAddResources(request, out); 
+                        }
+                        case LIST_DATA -> {
+                            handleListData(out); 
+                        }
+                        case LIST_PEERS -> {
+                            handleListPeers(out);
+                        }
+                        case QUIT -> {
+                            if (peerId != null) {
+                                table.disconnect(peerId);
+                            }
+                            out.println(Message.response(RequestType.QUIT, Status.OK).toJson());
+                            loop = false; 
+                        }
+                        default -> {
+                            sendError(out, type, "Unsupported request type");
+                        }
                     }
-                    default -> {
-                        sendError(out, type, "da finire");
-                    }
+                } catch (IllegalArgumentException e){
+                    // errore interno della tabella: lo segnaliamo e la sessione continua
+                    System.out.println("Internal error: " + e); 
+                    sendError(out, type, "Internal error"); 
                 }
             }
         } catch (IOException e){
@@ -151,7 +156,7 @@ public class ClientHandler implements Runnable {
         } else {
             status = Status.ALREADY_PRESENT;
         }
-        out.println(Message.response(type, status, null).toJson());
+        out.println(Message.response(type, status).toJson());
     }
 
     // Aggiunge tutte le rilevazioni inviate all'avvio: ERROR se anche un solo nome non è valido
@@ -186,10 +191,10 @@ public class ClientHandler implements Runnable {
 
     // Elenca gli altri peer connessi (escluso chi chiede)
     private void handleListPeers(PrintWriter out) {
-    RequestType type = RequestType.LIST_PEERS;
+        RequestType type = RequestType.LIST_PEERS;
     
-    List<PeerAddress> peerList = table.listPeers(peerId);
-    out.println(Message.response(type, Status.OK, new PeerList(peerList)).toJson());
+        List<PeerAddress> peerList = table.listPeers(peerId);
+        out.println(Message.response(type, Status.OK, new PeerList(peerList)).toJson());
     }
 
     // Manda una risposta ERROR con il motivo
