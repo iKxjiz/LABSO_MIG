@@ -3,7 +3,9 @@ package com.labso.mig.aggregator;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.Socket;
-import java.util.Scanner; 
+import java.util.List;
+import java.util.Map;
+import java.util.Scanner;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -12,7 +14,9 @@ import com.labso.mig.shared.RequestType;
 import com.labso.mig.shared.Status;
 import com.labso.mig.shared.body.AssignedId;
 import com.labso.mig.shared.body.Registration;
-import com.labso.mig.shared.body.ResourceName; 
+import com.labso.mig.shared.body.RemoteResources;
+import com.labso.mig.shared.body.ResourceName;
+import com.labso.mig.shared.body.ResourceNames;
 
 public class ClientHandler implements Runnable {
 
@@ -64,6 +68,12 @@ public class ClientHandler implements Runnable {
                     }
                     case ADD_RESOURCE -> {
                         handleAddResource(request, out); 
+                    }
+                    case ADD_RESOURCES -> {
+                        handleAddResources(request, out); 
+                    }
+                    case LIST_DATA -> {
+                        handleListData(out); 
                     }
                     case QUIT -> {
                         if (peerId != null) {
@@ -137,6 +147,36 @@ public class ClientHandler implements Runnable {
             status = Status.ALREADY_PRESENT;
         }
         out.println(Message.response(type, status, null).toJson());
+    }
+
+    // Aggiunge tutte le rilevazioni inviate all'avvio: ERROR se anche un solo nome non è valido
+    private void handleAddResources(Message request, PrintWriter out){
+        RequestType type = RequestType.ADD_RESOURCES; 
+        ResourceNames body;
+        try{
+            body = request.getBody(ResourceNames.class); 
+        } catch (JsonParseException e) {
+            sendError(out, type, "Malformed resources"); 
+            return; 
+        }
+        if (body == null || body.names() == null){
+            sendError(out, type, "Missing resource names"); 
+            return; 
+        }
+        for (String name : body.names()) {
+            if (name == null || !name.matches("\\S+")){
+                sendError(out, type, "Invalid resource name"); 
+                return; 
+            }
+        }
+        table.addResources(peerId, body.names());
+        out.println(Message.response(type, Status.OK).toJson());
+    }
+
+    // Elenca le rilevazioni della rete con i peer disponibili che le possiedono
+    private void handleListData(PrintWriter out){
+        Map<String, List<String>> resources = table.listData(); 
+        out.println(Message.response(RequestType.LIST_DATA, Status.OK, new RemoteResources(resources)).toJson());
     }
 
     // Manda una risposta ERROR con il motivo
