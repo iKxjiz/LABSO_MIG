@@ -35,6 +35,9 @@ public class AggregatorReceiver implements Runnable {
                     case PEER_INITIALIZATION -> {
                         handlePeerInitialization(responseMessage);
                     }
+                    case ADD_RESOURCES -> {
+                        handleAddResources(responseMessage);
+                    }
                     default -> {
                         
                     }
@@ -67,6 +70,10 @@ public class AggregatorReceiver implements Runnable {
         } else {
             throw new IOException("Peer was not initialized");
         }
+    }
+
+    private void handleAddResources(Message responseMessage) {
+        //[TO - DO]
     }
 }
 
