@@ -71,8 +71,12 @@ public class InputHandler implements Runnable {
                         handleAdd(remote, requestBody);
                     }
                     case "quit" -> {
+                        //TODO probabilmente migliorare
                         remote.println(request);
                         loop = false;
+                    }
+                    case "download" -> {
+                        handleDownload(remote, requestBody);
                     }
                     default -> {
                         remote.println(request);
@@ -84,6 +88,12 @@ public class InputHandler implements Runnable {
             System.err.println("IOException caught: " + e);
             e.printStackTrace();
         }
+    }
+
+    private void initializePeer(PrintWriter remote) {
+        //[TO - DO] ottenere dal peerserver la porta
+        String output = outputWithBody(RequestType.PEER_INITIALIZATION, new Registration(5001));
+        remote.println(output);
     }
 
     private void handleFirstComm(PrintWriter remote) {
@@ -132,10 +142,9 @@ public class InputHandler implements Runnable {
         remote.println(output);
     }
 
-    private void initializePeer(PrintWriter remote) {
-        //[TO - DO] ottenere dal peerserver la porta
-        String output = outputWithBody(RequestType.PEER_INITIALIZATION, new Registration(5001));
-        remote.println(output);
+    //TODO implementare
+    private void handleDownload(PrintWriter remote, String[] requestBody) throws IOException {
+        
     }
 
 
