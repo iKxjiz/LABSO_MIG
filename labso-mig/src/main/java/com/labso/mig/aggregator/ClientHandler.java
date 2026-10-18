@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
 
-import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.labso.mig.shared.Message;
 import com.labso.mig.shared.RequestType;
@@ -181,9 +180,8 @@ public class ClientHandler implements Runnable {
 
     // Manda una risposta ERROR con il motivo
     private void sendError(PrintWriter out, RequestType type, String message){
-        JsonObject body = new JsonObject(); 
-        body.addProperty("message", message);
-        out.println(Message.response(type, Status.ERROR, body).toJson()); 
+        Error errorMsg = new Error(message);
+        out.println(Message.response(type, Status.ERROR, errorMsg).toJson()); 
     }
     
 }
