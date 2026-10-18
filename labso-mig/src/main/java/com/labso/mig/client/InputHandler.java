@@ -4,15 +4,24 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.util.Scanner;
+import java.util.concurrent.CountDownLatch;
+
+import com.google.gson.Gson;
+import com.labso.mig.shared.Message;
+import com.labso.mig.shared.RequestType;
+import com.labso.mig.shared.body.Registration;
 
 public class InputHandler implements Runnable {
 
-    Socket socket;
-    DataHandler dataHandler;
+    private Socket socket;
+    private DataHandler dataHandler;
+    private CountDownLatch initLatch;
+    private Gson gson = new Gson();
 
-    public InputHandler(Socket socket, DataHandler dataHandler) {
+    public InputHandler(Socket socket, DataHandler dataHandler, CountDownLatch initLatch) {
         this.socket = socket;
         this.dataHandler = dataHandler;
+        this.initLatch = initLatch;
     }
 
     @Override
@@ -20,6 +29,15 @@ public class InputHandler implements Runnable {
         try (Scanner userInput = new Scanner(System.in)) {
             PrintWriter remote = new PrintWriter(this.socket.getOutputStream(), true);
             
+            //Inizializzazione del peer e wait fino a inizializzazione completata
+            try {
+                initializePeer(remote);
+                initLatch.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+
             boolean loop = true;
             while (loop) {
                 String request = userInput.nextLine();
@@ -30,11 +48,6 @@ public class InputHandler implements Runnable {
                     break;
                 }
                 
-                /* [TO - DO]
-                aggiungere dei controlli che blocchino il
-                thread finché l'inizializzazione del nodo 
-                non è completa.
-                 */
                 switch(requestBody[0]) {
                     case "listdata" -> {
                         handleListdata(remote, requestBody);
@@ -96,6 +109,13 @@ public class InputHandler implements Runnable {
             System.err.println("[TO - DO]");
         }
         //[TO - DO] parte di comunicazione con l'aggregatore
+    }
+
+    private void initializePeer(PrintWriter remoteWriter) {
+        //[TO - DO] ottenere dal peerserver la porta
+        Registration reg = new Registration(5001);
+        Message regRequest = Message.request(RequestType.PEER_INITIALIZATION, reg);
+        remoteWriter.println(regRequest.toJson());
     }
 
 }
