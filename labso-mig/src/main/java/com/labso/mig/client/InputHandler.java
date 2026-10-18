@@ -1,15 +1,16 @@
 package com.labso.mig.client;
 
+import com.google.gson.Gson;
+import com.labso.mig.shared.Message;
+import com.labso.mig.shared.RequestType;
+import com.labso.mig.shared.body.Registration;
+import com.labso.mig.shared.body.ResourceName;
+
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.util.Scanner;
 import java.util.concurrent.CountDownLatch;
-
-import com.google.gson.Gson;
-import com.labso.mig.shared.Message;
-import com.labso.mig.shared.RequestType;
-import com.labso.mig.shared.body.Registration;
 
 public class InputHandler implements Runnable {
 
@@ -85,7 +86,8 @@ public class InputHandler implements Runnable {
                 dataHandler.listLocalData();
             }
             case "remote" -> {
-                remote.println("listdata remote");
+                Message request = Message.request(RequestType.LIST_DATA);
+                remote.println(request.toJson());
             }
             default -> {
                 System.out.println(USAGE_ERROR_MSG);
@@ -93,7 +95,7 @@ public class InputHandler implements Runnable {
         }
     }
 
-    private void handleAdd(PrintWriter remote, String[] requestBody) {
+    private void handleAdd(PrintWriter remote, String[] requestBody) throws IOException {
         final String USAGE_ERROR_MSG = "Incorrect command usage. \n"
                 + "Usage: add <resource name> <content>";
         if (requestBody.length < 3) {
@@ -103,12 +105,11 @@ public class InputHandler implements Runnable {
 
         String resourceName = requestBody[1];
         String resourceContent = requestBody[2];
-        try {
-            dataHandler.addMeasurement(resourceName, resourceContent);
-        } catch (IOException e) {
-            System.err.println("[TO - DO]");
-        }
-        //[TO - DO] parte di comunicazione con l'aggregatore
+        dataHandler.addMeasurement(resourceName, resourceContent);
+
+        ResourceName toBeSent = new ResourceName(resourceName);
+        Message addRequest = Message.request(RequestType.ADD_RESOURCE, toBeSent);
+        remote.println(addRequest.toJson());
     }
 
     private void initializePeer(PrintWriter remoteWriter) {
