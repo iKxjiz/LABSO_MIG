@@ -6,6 +6,7 @@ import java.net.Socket;
 import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.labso.mig.shared.Message;
@@ -63,32 +64,38 @@ public class ClientHandler implements Runnable {
                 } 
 
                 // Questa parte va ancora finita. 
-                switch(type){
-                    case PEER_INITIALIZATION -> {
-                        handleRegistration(request, out); 
-                    }
-                    case ADD_RESOURCE -> {
-                        handleAddResource(request, out); 
-                    }
-                    case ADD_RESOURCES -> {
-                        handleAddResources(request, out); 
-                    }
-                    case LIST_DATA -> {
-                        handleListData(out); 
-                    }
-                    case LIST_PEERS -> {
-                        handleListPeers(out);
-                    }
-                    case QUIT -> {
-                        if (peerId != null) {
-                            table.disconnect(peerId);
+                try {
+                    switch(type){
+                        case PEER_INITIALIZATION -> {
+                            handleRegistration(request, out); 
                         }
-                        out.println(Message.response(RequestType.QUIT, Status.OK, null).toJson());
-                        loop = false; 
+                        case ADD_RESOURCE -> {
+                            handleAddResource(request, out); 
+                        }
+                        case ADD_RESOURCES -> {
+                            handleAddResources(request, out); 
+                        }
+                        case LIST_DATA -> {
+                            handleListData(out); 
+                        }
+                        case LIST_PEERS -> {
+                            handleListPeers(out);
+                        }
+                        case QUIT -> {
+                            if (peerId != null) {
+                                table.disconnect(peerId);
+                            }
+                            out.println(Message.response(RequestType.QUIT, Status.OK, null).toJson());
+                            loop = false; 
+                        }
+                        default -> {
+                            sendError(out, type, "da finire");
+                        }
                     }
-                    default -> {
-                        sendError(out, type, "da finire");
-                    }
+                } catch (IllegalArgumentException e){
+                    // errore interno alla tabella, lo si segnala e la sessione continua 
+                    System.out.println("Internal error: " + e); 
+                    sendError(out, type, "Internal error"); 
                 }
             }
         } catch (IOException e){
