@@ -63,7 +63,6 @@ public class ClientHandler implements Runnable {
                     continue; 
                 } 
 
-                // Questa parte va ancora finita. 
                 try {
                     switch(type){
                         case PEER_INITIALIZATION -> {
@@ -85,7 +84,7 @@ public class ClientHandler implements Runnable {
                             if (peerId != null) {
                                 table.disconnect(peerId);
                             }
-                            out.println(Message.response(RequestType.QUIT, Status.OK, null).toJson());
+                            out.println(Message.response(RequestType.QUIT, Status.OK).toJson());
                             loop = false; 
                         }
                         default -> {
@@ -93,8 +92,7 @@ public class ClientHandler implements Runnable {
                         }
                     }
                 } catch (IllegalArgumentException e){
-                    // - errore interno alla tabella, lo si segnala e la sessione continua 
-                    // - catturata in un solo punto che non fa crollare ne la sessione ne l’aggregatore
+                    // errore interno della tabella: lo segnaliamo e la sessione continua
                     System.out.println("Internal error: " + e); 
                     sendError(out, type, "Internal error"); 
                 }
@@ -158,7 +156,7 @@ public class ClientHandler implements Runnable {
         } else {
             status = Status.ALREADY_PRESENT;
         }
-        out.println(Message.response(type, status, null).toJson());
+        out.println(Message.response(type, status).toJson());
     }
 
     // Aggiunge tutte le rilevazioni inviate all'avvio: ERROR se anche un solo nome non è valido
@@ -193,10 +191,10 @@ public class ClientHandler implements Runnable {
 
     // Elenca gli altri peer connessi (escluso chi chiede)
     private void handleListPeers(PrintWriter out) {
-    RequestType type = RequestType.LIST_PEERS;
+        RequestType type = RequestType.LIST_PEERS;
     
-    List<PeerAddress> peerList = table.listPeers(peerId);
-    out.println(Message.response(type, Status.OK, new PeerList(peerList)).toJson());
+        List<PeerAddress> peerList = table.listPeers(peerId);
+        out.println(Message.response(type, Status.OK, new PeerList(peerList)).toJson());
     }
 
     // Manda una risposta ERROR con il motivo
