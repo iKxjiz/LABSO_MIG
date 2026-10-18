@@ -11,16 +11,25 @@ import com.labso.mig.shared.body.AssignedId;
 
 public class AggregatorReceiver implements Runnable {
 
-    Socket socket;
-    Thread sender;
-    DataHandler dataHandler;
-    private CountDownLatch initLatch;
+    private Socket socket;
+    private Thread sender;
+    private DataHandler dataHandler;
 
-    public AggregatorReceiver(Socket s, Thread sender, DataHandler dataHandler, CountDownLatch initLatch) {
+    private CountDownLatch initLatch;
+    private CountDownLatch firstResourcesLatch;
+
+    public AggregatorReceiver(Socket s, Thread sender, DataHandler dataHandler) {
         this.socket = s;
         this.sender = sender;
         this.dataHandler = dataHandler;
+    }
+
+    public void setInitLatch(CountDownLatch initLatch) {
         this.initLatch = initLatch;
+    }
+    
+    public void setFirstResourcesLatch(CountDownLatch firstResourcesLatch) {
+        this.firstResourcesLatch = firstResourcesLatch;
     }
 
     @Override
@@ -73,7 +82,11 @@ public class AggregatorReceiver implements Runnable {
     }
 
     private void handleAddResources(Message responseMessage) {
-        //[TO - DO]
+        if (responseMessage.getStatus() == Status.OK) {
+            firstResourcesLatch.countDown();
+        } else {
+            //TODO
+        }
     }
 }
 
