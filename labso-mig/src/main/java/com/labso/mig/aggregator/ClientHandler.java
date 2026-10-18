@@ -6,12 +6,13 @@ import java.net.Socket;
 import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
-import com.google.gson.JsonObject;
+
 import com.google.gson.JsonParseException;
 import com.labso.mig.shared.Message;
 import com.labso.mig.shared.RequestType;
 import com.labso.mig.shared.Status;
 import com.labso.mig.shared.body.AssignedId;
+import com.labso.mig.shared.body.ErrorBody;
 import com.labso.mig.shared.body.PeerAddress;
 import com.labso.mig.shared.body.PeerList;
 import com.labso.mig.shared.body.Registration;
@@ -193,9 +194,8 @@ public class ClientHandler implements Runnable {
 
     // Manda una risposta ERROR con il motivo
     private void sendError(PrintWriter out, RequestType type, String message){
-        JsonObject body = new JsonObject(); 
-        body.addProperty("message", message);
-        out.println(Message.response(type, Status.ERROR, body).toJson()); 
+        ErrorBody errorMsg = new ErrorBody(message);
+        out.println(Message.response(type, Status.ERROR, errorMsg).toJson()); 
     }
     
 }
