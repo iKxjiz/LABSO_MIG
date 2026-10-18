@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Set;
 import java.util.TreeMap;
 
 import com.labso.mig.shared.body.PeerAddress; 
@@ -54,6 +55,15 @@ public class ResourceTable {
             resources.put(resourceName, holders); 
         }
         return holders.add(peer); 
+    }
+
+    public synchronized void addResources(String peerId, Set<String> names){ 
+        if (peers.get(peerId) == null){
+            throw new IllegalArgumentException("Unregistered peer: " + peerId); 
+        }
+        for (String name : names){
+                addResource(peerId, name); 
+        }
     }
 
     // Segna il peer come non disponibile, le sue rilevazioni restano
