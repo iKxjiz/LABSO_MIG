@@ -88,7 +88,7 @@ public class ClientHandler implements Runnable {
                             loop = false; 
                         }
                         default -> {
-                            sendError(out, type, "da finire");
+                            sendError(out, type, "Unsupported request type");
                         }
                     }
                 } catch (IllegalArgumentException e){
