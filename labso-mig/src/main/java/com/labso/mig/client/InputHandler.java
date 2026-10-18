@@ -3,6 +3,7 @@ package com.labso.mig.client;
 import com.google.gson.Gson;
 import com.labso.mig.shared.Message;
 import com.labso.mig.shared.RequestType;
+import com.labso.mig.shared.body.MultipleResources;
 import com.labso.mig.shared.body.Registration;
 import com.labso.mig.shared.body.ResourceName;
 
@@ -10,6 +11,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.util.Scanner;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 
 public class InputHandler implements Runnable {
@@ -38,6 +40,9 @@ public class InputHandler implements Runnable {
                 Thread.currentThread().interrupt();
                 return;
             }
+
+            //Prima comunicazione delle risorse possedute
+            handleFirstComm(remote);
 
             boolean loop = true;
             while (loop) {
@@ -70,6 +75,13 @@ public class InputHandler implements Runnable {
             System.err.println("IOException caught: " + e);
             e.printStackTrace();
         }
+    }
+
+    private void handleFirstComm(PrintWriter remote) {
+        Set<String> initialMeasurements = this.dataHandler.getLocalMeasurementsSet();
+        String output =
+                outputWithBody(RequestType.ADD_RESOURCES, new MultipleResources(initialMeasurements));
+        remote.println(output);
     }
 
     private void handleListdata(PrintWriter remote, String[] requestBody) {
@@ -107,17 +119,24 @@ public class InputHandler implements Runnable {
         String resourceContent = requestBody[2];
         dataHandler.addMeasurement(resourceName, resourceContent);
 
-        ResourceName toBeSent = new ResourceName(resourceName);
-        Message addRequest = Message.request(RequestType.ADD_RESOURCE, toBeSent);
-        remote.println(addRequest.toJson());
+        String output = outputWithBody(RequestType.ADD_RESOURCE, new ResourceName(resourceName));
+        remote.println(output);
     }
 
-    private void initializePeer(PrintWriter remoteWriter) {
+    private void initializePeer(PrintWriter remote) {
         //[TO - DO] ottenere dal peerserver la porta
-        Registration reg = new Registration(5001);
-        Message regRequest = Message.request(RequestType.PEER_INITIALIZATION, reg);
-        remoteWriter.println(regRequest.toJson());
+        String output = outputWithBody(RequestType.PEER_INITIALIZATION, new Registration(5001));
+        remote.println(output);
     }
 
+
+    // --- --- --- ---
+    // --- Helpers ---
+    // --- --- --- ---
+    private String outputWithBody(RequestType requestType, Object body) {
+        Message message = Message.request(requestType, body);
+        return message.toJson();
+    }
 }
+
 
