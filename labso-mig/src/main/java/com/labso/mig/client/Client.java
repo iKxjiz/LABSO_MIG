@@ -1,7 +1,6 @@
 package com.labso.mig.client;
 
 import java.net.Socket;
-import java.util.concurrent.CountDownLatch;
 
 public class Client {
     public static void main(String[] args) {
@@ -13,17 +12,14 @@ public class Client {
         String host = args[0];
         int port = Integer.parseInt(args[1]);
 
-        DataHandler dataHandler = new DataHandler();
-        CountDownLatch initLatch = new CountDownLatch(1);
-
         try {
             Socket socket = new Socket(host, port);
             System.out.println("Connected to server");
+
+            ThreadConfigurator threadConfigurator = new ThreadConfigurator(socket);
             
-            Thread inputHandler = 
-                        new Thread(new InputHandler(socket, dataHandler, initLatch));
-            Thread aggregatorReceiver = new Thread(
-                        new AggregatorReceiver(socket, inputHandler, dataHandler, initLatch));
+            Thread inputHandler = threadConfigurator.getInputHandler();
+            Thread aggregatorReceiver = threadConfigurator.getAggregatorReceiver(inputHandler);
 
             inputHandler.start();
             aggregatorReceiver.start();
