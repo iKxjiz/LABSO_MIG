@@ -1,18 +1,18 @@
 package com.labso.mig.client;
 
-import com.google.gson.Gson;
-import com.labso.mig.shared.Message;
-import com.labso.mig.shared.RequestType;
-import com.labso.mig.shared.body.MultipleResources;
-import com.labso.mig.shared.body.Registration;
-import com.labso.mig.shared.body.ResourceName;
-
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.util.Scanner;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+
+import com.google.gson.Gson;
+import com.labso.mig.shared.Message;
+import com.labso.mig.shared.RequestType;
+import com.labso.mig.shared.body.Registration;
+import com.labso.mig.shared.body.ResourceName;
+import com.labso.mig.shared.body.ResourceNames;
 
 public class InputHandler implements Runnable {
 
@@ -80,7 +80,7 @@ public class InputHandler implements Runnable {
     private void handleFirstComm(PrintWriter remote) {
         Set<String> initialMeasurements = this.dataHandler.getLocalMeasurementsSet();
         String output =
-                outputWithBody(RequestType.ADD_RESOURCES, new MultipleResources(initialMeasurements));
+                outputWithBody(RequestType.ADD_RESOURCES, new ResourceNames(initialMeasurements));
         remote.println(output);
     }
 
