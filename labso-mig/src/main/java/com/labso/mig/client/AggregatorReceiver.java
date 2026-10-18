@@ -2,12 +2,16 @@ package com.labso.mig.client;
 
 import java.io.IOException;
 import java.net.Socket;
+import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 import java.util.concurrent.CountDownLatch;
 
 import com.labso.mig.shared.Message;
 import com.labso.mig.shared.Status;
 import com.labso.mig.shared.body.AssignedId;
+import com.labso.mig.shared.body.ErrorBody;
+import com.labso.mig.shared.body.RemoteResources;
 
 public class AggregatorReceiver implements Runnable {
 
@@ -45,7 +49,13 @@ public class AggregatorReceiver implements Runnable {
                         handlePeerInitialization(responseMessage);
                     }
                     case ADD_RESOURCES -> {
-                        handleAddResources(responseMessage);
+                        handleAdd(responseMessage);
+                    }
+                    case ADD_RESOURCE -> {
+                        handleAdd(responseMessage);
+                    }
+                    case LIST_DATA -> {
+                        handleListData(responseMessage);
                     }
                     default -> {
                         
@@ -63,29 +73,43 @@ public class AggregatorReceiver implements Runnable {
     }
 
     private void handlePeerInitialization(Message responseMessage) throws IOException{
-        boolean isInitalized = false;
-
         if (responseMessage.getStatus() == Status.OK) {
             AssignedId assignedId = responseMessage.getBody(AssignedId.class);
             String peerId = assignedId.peerId();
             dataHandler.initialize(peerId);
-            isInitalized = true;
-        } else {
-            System.err.println("");
-        }
-
-        if (isInitalized) {
             initLatch.countDown();
-        } else {
-            throw new IOException("Peer was not initialized");
+        } else if (responseMessage.getStatus() == Status.ERROR) {
+            String errorMsg = responseMessage.getBody(ErrorBody.class).message();
+            throw new IOException(errorMsg);
         }
     }
 
-    private void handleAddResources(Message responseMessage) {
+    private void handleAdd(Message responseMessage) throws IOException {
         if (responseMessage.getStatus() == Status.OK) {
             firstResourcesLatch.countDown();
-        } else {
-            //TODO
+        } else if (responseMessage.getStatus() == Status.ERROR) {
+            String errorMsg = responseMessage.getBody(ErrorBody.class).message();
+            throw new IOException(errorMsg);
+        }
+    }
+
+    private void handleListData(Message responseMessage) throws IOException {
+        if (responseMessage.getStatus() == Status.OK) {
+            RemoteResources remoteResources = 
+                        responseMessage.getBody(RemoteResources.class);
+            Map<String, List<String>> remoteResMap = remoteResources.resources();
+
+            StringBuilder output = new StringBuilder("Resources \n");
+            for (String resource: remoteResMap.keySet()) {
+                output.append("- ").append(resource).append(": ");
+                List<String> peersList = remoteResMap.get(resource);
+                for (String peer: peersList) {
+                    output.append(peer).append(", ");
+                }
+                output.append("\n");
+            }
+
+            System.out.println(output.toString());
         }
     }
 }
