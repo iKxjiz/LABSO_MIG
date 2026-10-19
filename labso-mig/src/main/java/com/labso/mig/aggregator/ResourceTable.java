@@ -26,6 +26,7 @@ public class ResourceTable {
             Peer known = peers.get(previousId); 
             if (known != null && !known.isAvailable()){
                 known.reconnect(ip, port); 
+                notifyAll(); 
                 return previousId; 
             }
 
@@ -54,7 +55,9 @@ public class ResourceTable {
             holders = new LinkedHashSet<>();
             resources.put(resourceName, holders); 
         }
-        return holders.add(peer); 
+        boolean added = holders.add(peer);
+        notifyAll();  
+        return added; 
     }
 
     // Aggiunge tutte le rilevazioni del peer insieme (i nomi arrivano già controllati)
@@ -74,6 +77,7 @@ public class ResourceTable {
             throw new IllegalArgumentException("Unregistered peer: " + peerId);
         }
         peer.disconnect(); 
+        notifyAll();
     }
 
     // Copia delle rilevazioni con i peer disponibili che le possiedono
@@ -168,7 +172,7 @@ public class ResourceTable {
         if(holders.isEmpty()){
             resources.remove(resourceName); 
         }
-        
+        notifyAll();
         return removed;
     }
 
