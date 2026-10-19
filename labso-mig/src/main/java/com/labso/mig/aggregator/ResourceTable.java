@@ -26,6 +26,7 @@ public class ResourceTable {
             Peer known = peers.get(previousId); 
             if (known != null && !known.isAvailable()){
                 known.reconnect(ip, port); 
+                notifyAll(); 
                 return previousId; 
             }
 
@@ -54,7 +55,9 @@ public class ResourceTable {
             holders = new LinkedHashSet<>();
             resources.put(resourceName, holders); 
         }
-        return holders.add(peer); 
+        boolean added = holders.add(peer);
+        notifyAll();  
+        return added; 
     }
 
     // Aggiunge tutte le rilevazioni del peer insieme (i nomi arrivano già controllati)
@@ -74,6 +77,7 @@ public class ResourceTable {
             throw new IllegalArgumentException("Unregistered peer: " + peerId);
         }
         peer.disconnect(); 
+        notifyAll();
     }
 
     // Copia delle rilevazioni con i peer disponibili che le possiedono
@@ -99,29 +103,56 @@ public class ResourceTable {
         return listdata; 
     }
 
-    // Sceglie a turno un peer disponibile con la rilevazione, null se non ce n'è
-    public synchronized PeerAddress choosePeer(String resourceName) {
-        LinkedHashSet<Peer> holders = resources.get(resourceName); 
-        Peer targetPeer = null;
-
-        if (holders == null) {
-            return null; 
+    // Assegna a turno il token di un peer che ha la rilevazione: 
+    // aspetta se sono tutti occupati, null se nessun peer disponibile la possiede
+    public synchronized PeerAddress acquireToken(String peerId, String resourceName) throws InterruptedException{
+        if (peers.get(peerId) == null){
+            throw new IllegalArgumentException("Unregistered peer: " + peerId); 
         }
 
-        for (Peer peer : holders){
-            if (peer.isAvailable()) {
-                targetPeer = peer;
-                break;
+        while (true){
+            LinkedHashSet<Peer> holders = resources.get(resourceName); 
+            if (holders == null){
+                return null; 
             }
-        }
 
-        if (targetPeer != null){
-            holders.remove(targetPeer);
-            holders.add(targetPeer);
-            return new PeerAddress(targetPeer.getId(), targetPeer.getIp(), targetPeer.getPort());
+            boolean someoneAvailable = false; 
+            Peer target = null; 
+            for (Peer peer : holders){
+                if (!peer.isAvailable() || peer.getId().equals(peerId)){
+                    // disconnesso o è chi chiede
+                    continue; 
+                }
+                someoneAvailable = true; 
+                if (!peer.isTokenTaken()){
+                    target = peer; 
+                    break; 
+                }
+            }
+
+            if (target != null){
+                target.takeToken();
+                holders.remove(target);
+                holders.add(target); 
+                return new PeerAddress(target.getId(), target.getIp(), target.getPort()); 
+            }
+
+            if(!someoneAvailable){
+                return null; 
+            }
+            // tutti occupati: rilascio il lock e aspetto
+            wait(); 
         }
-        
-        return null; 
+    }
+
+    // Rilascia il token del peer e sveglia chi aspetta
+    public synchronized void releaseToken(String peerId){
+        Peer peer = peers.get(peerId); 
+        if (peer == null){
+            throw new IllegalArgumentException("Unregistered peer: " + peerId); 
+        }
+        peer.releaseToken();
+        notifyAll(); 
     }
 
     // Toglie il peer dai possessori dopo un download fallito: false se non c'era
@@ -141,7 +172,7 @@ public class ResourceTable {
         if(holders.isEmpty()){
             resources.remove(resourceName); 
         }
-        
+        notifyAll();
         return removed;
     }
 

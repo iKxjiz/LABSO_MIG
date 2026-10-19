@@ -6,6 +6,7 @@ public class Peer {
     private String ip; 
     private int port; 
     private boolean availability = true;  
+    private boolean tokenTaken = false; 
 
     Peer(String id, String ip, int port){
         this.id = id; 
@@ -22,6 +23,8 @@ public class Peer {
 
     public boolean isAvailable() {return this.availability;}
 
+    public boolean isTokenTaken() {return this.tokenTaken;} 
+
     // Setters
     void disconnect() {this.availability = false;}
 
@@ -30,4 +33,9 @@ public class Peer {
         this.ip = ip; 
         this.port = port; 
     }
+
+    // Token di accesso: uno per peer, gestito dalla ResourceTable
+    void takeToken() {this.tokenTaken = true;} 
+
+    void releaseToken() {this.tokenTaken = false;}
 }
