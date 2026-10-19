@@ -141,6 +141,16 @@ public class ResourceTable {
         }
     }
 
+    // Rilascia il token del peer e sveglia chi aspetta
+    public synchronized void releaseToken(String peerId){
+        Peer peer = peers.get(peerId); 
+        if (peer == null){
+            throw new IllegalArgumentException("Unregistered peer: " + peerId); 
+        }
+        peer.releaseToken();
+        notifyAll(); 
+    }
+
     // Toglie il peer dai possessori dopo un download fallito: false se non c'era
     public synchronized boolean removeEntry(String peerId, String resourceName){
         Peer peer = peers.get(peerId);
