@@ -25,6 +25,8 @@ public class ClientHandler implements Runnable {
     private final Socket socket; 
     private final ResourceTable table; 
     private String peerId = null;
+    private PeerAddress tokenPeer = null;
+    private String tokenResource = null; 
 
     public ClientHandler(Socket socket, ResourceTable table){
         this.socket = socket; 
@@ -80,6 +82,9 @@ public class ClientHandler implements Runnable {
                         case LIST_PEERS -> {
                             handleListPeers(out);
                         }
+                        case DOWNLOAD_DONE -> {
+                            handleDownloadDone(out); 
+                        }
                         case QUIT -> {
                             if (peerId != null) {
                                 table.disconnect(peerId);
@@ -100,6 +105,9 @@ public class ClientHandler implements Runnable {
         } catch (IOException e){
             System.out.println("Connection error: " + e);
         } finally {
+            if (tokenPeer != null){
+                table.releaseToken(tokenPeer.id());
+            }
             if (peerId != null){
                 table.disconnect(peerId);
             }
@@ -190,11 +198,23 @@ public class ClientHandler implements Runnable {
     }
 
     // Elenca gli altri peer connessi (escluso chi chiede)
-    private void handleListPeers(PrintWriter out) {
+    private void handleListPeers(PrintWriter out){
         RequestType type = RequestType.LIST_PEERS;
     
         List<PeerAddress> peerList = table.listPeers(peerId);
         out.println(Message.response(type, Status.OK, new PeerList(peerList)).toJson());
+    }
+
+    private void handleDownloadDone(PrintWriter out){
+        RequestType type = RequestType.DOWNLOAD_DONE; 
+        if (tokenPeer == null){
+            sendError(out, type, "No download in progress");
+            return;  
+        }
+        table.releaseToken(peerId);
+        tokenPeer = null; 
+        tokenResource = null; 
+        out.println(Message.response(type, Status.OK).toJson()); 
     }
 
     // Manda una risposta ERROR con il motivo
