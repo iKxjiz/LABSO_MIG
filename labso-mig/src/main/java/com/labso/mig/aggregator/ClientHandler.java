@@ -12,6 +12,7 @@ import com.labso.mig.shared.Message;
 import com.labso.mig.shared.RequestType;
 import com.labso.mig.shared.Status;
 import com.labso.mig.shared.body.AssignedId;
+import com.labso.mig.shared.body.DownloadSource;
 import com.labso.mig.shared.body.ErrorBody;
 import com.labso.mig.shared.body.PeerAddress;
 import com.labso.mig.shared.body.PeerList;
@@ -81,6 +82,9 @@ public class ClientHandler implements Runnable {
                         }
                         case LIST_PEERS -> {
                             handleListPeers(out);
+                        }
+                        case DOWNLOAD_REQUEST -> {
+                            handleDownloadRequest(request, out); 
                         }
                         case DOWNLOAD_DONE -> {
                             handleDownloadDone(out); 
@@ -205,6 +209,28 @@ public class ClientHandler implements Runnable {
         out.println(Message.response(type, Status.OK, new PeerList(peerList)).toJson());
     }
 
+    // Cerca un peer da cui scaricare la rilevazione e ne prende il token
+    private void handleDownloadRequest(Message request, PrintWriter out){
+        RequestType type = RequestType.DOWNLOAD_REQUEST; 
+        if(tokenPeer != null){
+            sendError(out, type, "Download already in progress");
+            return;
+        } 
+        ResourceName body; 
+        try {
+            body = request.getBody(ResourceName.class); 
+        } catch (JsonParseException e) {
+            sendError(out, type, "Malformed resource");
+            return; 
+        }
+        if (body == null || body.name() == null || !body.name().matches("\\S+")){
+            sendError(out, type, "Invalid resource name"); 
+            return; 
+        }
+        proposePeer(type, body.name(), out); 
+    }
+    
+    // Chiude un download riuscito: rilascia il token del peer sorgente
     private void handleDownloadDone(PrintWriter out){
         RequestType type = RequestType.DOWNLOAD_DONE; 
         if (tokenPeer == null){
@@ -215,6 +241,25 @@ public class ClientHandler implements Runnable {
         tokenPeer = null; 
         tokenResource = null; 
         out.println(Message.response(type, Status.OK).toJson()); 
+    }
+
+    // Prende il token di un peer che ha la rilevazione (può attendere) e risponde al client
+    private void proposePeer(RequestType type, String resourceName, PrintWriter out){
+        PeerAddress source; 
+        try {
+            source = table.acquireToken(peerId, resourceName); 
+        } catch (InterruptedException e){
+            Thread.currentThread().interrupt();
+            sendError(out, type, "Internal error");
+            return; 
+        }
+        if (source == null){
+            out.println(Message.response(type, Status.NOT_AVAILABLE).toJson());
+            return; 
+        }
+        tokenPeer = source; 
+        tokenResource = resourceName; 
+        out.println(Message.response(type, Status.OK, new DownloadSource(source)).toJson()); 
     }
 
     // Manda una risposta ERROR con il motivo
