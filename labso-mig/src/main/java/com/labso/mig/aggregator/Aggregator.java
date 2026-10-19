@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.BindException;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.SocketException; 
 
 
 public class Aggregator {
@@ -24,10 +25,23 @@ public class Aggregator {
         try (ServerSocket serverSocket = new ServerSocket(port)){
             System.out.println("Listening on port: " + port);
             ResourceTable table = new ResourceTable(); 
+            Thread console = new Thread(new AggregatorConsole(serverSocket, table)); 
+            console.setDaemon(true);
+            console.start(); 
             while (true) {
-                Socket socket = serverSocket.accept();
+                Socket socket; 
+                try {
+                    socket = serverSocket.accept();
+                } catch (SocketException e) {
+                    if (serverSocket.isClosed()) {
+                        System.out.println("Aggregator stopped");
+                        break; 
+                    }
+                    throw e; 
+                }
                 System.out.println(socket.getInetAddress() + " connected");
                 Thread clientHandler = new Thread(new ClientHandler(socket, table));
+                clientHandler.setDaemon(true);
                 clientHandler.start();
             }
         } catch (IllegalArgumentException e){
