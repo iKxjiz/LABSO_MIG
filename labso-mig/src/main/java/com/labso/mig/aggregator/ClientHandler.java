@@ -237,7 +237,7 @@ public class ClientHandler implements Runnable {
             sendError(out, type, "No download in progress");
             return;  
         }
-        table.releaseToken(peerId);
+        table.releaseToken(tokenPeer.id());
         tokenPeer = null; 
         tokenResource = null; 
         out.println(Message.response(type, Status.OK).toJson()); 
