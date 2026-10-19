@@ -86,6 +86,9 @@ public class ClientHandler implements Runnable {
                         case DOWNLOAD_REQUEST -> {
                             handleDownloadRequest(request, out); 
                         }
+                        case DOWNLOAD_FAILED -> {
+                            handleDownloadFailed(out); 
+                        }
                         case DOWNLOAD_DONE -> {
                             handleDownloadDone(out); 
                         }
@@ -228,6 +231,24 @@ public class ClientHandler implements Runnable {
             return; 
         }
         proposePeer(type, body.name(), out); 
+    }
+
+    // Download fallito: toglie il peer dai possessori, ne libera il token e ne propone un altro
+    private void handleDownloadFailed(PrintWriter out){
+        RequestType type = RequestType.DOWNLOAD_FAILED; 
+        if (tokenPeer == null){
+            sendError(out, type, "No download in progress"); 
+            return; 
+        }
+        String failedPeer = tokenPeer.id();
+        String resourceName = tokenResource; 
+
+        table.removeEntry(failedPeer, resourceName); 
+        table.releaseToken(failedPeer);
+        tokenPeer = null; 
+        tokenResource = null; 
+
+        proposePeer(type, resourceName, out); 
     }
     
     // Chiude un download riuscito: rilascia il token del peer sorgente
