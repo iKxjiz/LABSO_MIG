@@ -7,9 +7,66 @@
 \subsection{Problemi legati alla concorrenza}
 \subsection{Problemi legati al modello client-server}
 
-% TO-DO
 \section{Descrizione degli strumenti utilizzati per l’organizzazione}
+
 \subsection{Sviluppo del progetto}
+
+Tutti e tre abbiamo lavorato con \textbf{Visual Studio Code}. 
+Il progetto è un progetto \textbf{Maven}: il \texttt{pom.xml} fissa la 
+versione di Java (la 25) e scarica l'unica libreria esterna che usiamo,
+\textbf{Gson}, per leggere e scrivere i messaggi in formato JSON.
+
+Durante il progetto ci siamo aiutati anche con strumenti di intelligenza artificiale,
+che abbiamo usato come supporto per lo studio e lo sviluppo; le scelte progettuali e
+il codice restano comunque nostri.
+
 \subsection{Comunicazione tra i membri del gruppo}
+
+Il canale principale è stato un gruppo \textbf{WhatsApp} tra noi tre, che abbiamo usato
+ogni giorno per dividerci il lavoro, aggiornarci su come procedevano le varie parti e
+metterci d'accordo sui dettagli che toccavano sia l'aggregatore sia il nodo sensore,
+come il formato dei messaggi. Quando una scelta riguardava anche il lavoro di un altro,
+la proponevamo prima nel gruppo invece di comunicarla a cose fatte.
+
+Oltre alla chat ci siamo visti di persona e in videochiamata qualche volta, soprattutto
+all'inizio: abbiamo letto insieme le specifiche, ragionato su come progettare il
+sistema, diviso i ruoli e scelto gli strumenti da usare.
+
 \subsection{Condivisione del codice}
+
+Il codice è su \textbf{GitHub} e lo abbiamo gestito seguendo queste regole:
+\begin{itemize}
+\item il branch \texttt{develop} è quello di integrazione: ogni requisito
+    (o gruppo di requisiti legati tra di loro) ha un suo branch a parte che
+    parte da \texttt{develop} e ci rientra quando è finito;
+\item il merge lo facciamo in locale con \texttt{git merge -{}-no-ff}, dopo aver
+    aggiornato \texttt{develop} e verificato con \texttt{mvn compile} che il codice
+    compili; il \texttt{-{}-no-ff} crea sempre un commit di merge, che fa vedere
+    dove inizia e dove finisce la funzionalità;
+\item i messaggi dei commit sono in italiano e iniziano con il tipo di modifica
+    (\texttt{feat:}, \texttt{fix:}, \texttt{refactor:}, \texttt{docs:}, \texttt{chore:});
+\item i branch non vengono cancellati dopo il merge, così resta traccia di chi ha
+    lavorato su cosa.
+\end{itemize}
+
+Quando due di noi hanno modificato lo stesso file su branch diversi e il merge ha
+sollevato un conflitto tra le due versioni, lo abbiamo risolto insieme tra chi aveva
+scritto le due parti.
+
+Insieme al codice, anche questa documentazione è nel repository, scritta in
+\texttt{LaTeX} sul branch \texttt{documentazione}. Per imparare le basi di \texttt{LaTeX}
+abbiamo seguito la guida introduttiva di Overleaf\footnote{\url{https://www.overleaf.com/learn/latex/Learn_LaTeX_in_30_minutes}}.
+
 \subsection{Tracciamento del lavoro}
+
+Per tenere traccia del lavoro abbiamo usato un \textbf{foglio Google Sheets} condiviso, 
+con una scheda per l'aggregatore, una per il nodo sensore e una per la documentazione. 
+Ogni requisito ha un codice (\texttt{AGG-01}, \texttt{PEER-01}, \ldots), la persona 
+a cui è assegnato, lo stato (da iniziare, in corso, completato), il branch su cui è 
+stato sviluppato, delle note e l'elenco delle sotto-funzionalità che lo compongono. 
+Così in ogni momento si vede cosa è finito, cosa manca, chi se ne occupa e il nome del 
+branch sul quale sta lavorando. 
+
+Le decisioni importanti, come la divisione dei ruoli o il formato dei messaggi,
+le abbiamo prese e discusse nel gruppo WhatsApp. Quando una decisione cambiava, 
+lo comunicavamo sempre lì. 
