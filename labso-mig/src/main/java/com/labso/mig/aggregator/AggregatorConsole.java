@@ -7,18 +7,20 @@ import java.util.Map;
 import java.util.Map.Entry; 
 import java.util.Scanner;
 
-// Console dell'aggregatore: legge i comandi da tastiera in un thread separato
+/** Console dell'aggregatore: legge i comandi da tastiera in un thread separato */
 public class AggregatorConsole implements Runnable {
-    // Serve a quit per fermare il ciclo di accept del main
+    /** Serve a quit per fermare il ciclo di accept del main */
     private final ServerSocket serverSocket; 
+    /** La stessa tabella usata dai ClientHandler, da cui listdata legge le rilevazioni */
     private final ResourceTable table; 
 
+    /** Riceve il server da chiudere con quit e la tabella da mostrare con listdata */
     AggregatorConsole(ServerSocket serverSocket, ResourceTable table){
         this.serverSocket = serverSocket; 
         this.table = table; 
     }
 
-    // Legge i comandi da tastiera finché non arriva quit o la fine dell'input
+    /** Legge i comandi da tastiera finché non arriva quit o la fine dell'input */
     @Override 
     public void run(){
         Scanner in = new Scanner(System.in); 
@@ -45,7 +47,7 @@ public class AggregatorConsole implements Runnable {
         System.out.println("\nConsole closed");
     }
 
-    // Stampa le rilevazioni della rete con i peer disponibili che le possiedono
+    /** Stampa le rilevazioni della rete con i peer disponibili che le possiedono */
     private void printListData(){
         Map<String, List<String>> data = table.listData(); 
         StringBuilder output = new StringBuilder("Resources:\n"); 
@@ -56,7 +58,7 @@ public class AggregatorConsole implements Runnable {
         System.out.print(output);
     }
 
-    // Chiude il ServerSocket: l'accept del main si sblocca e l'aggregatore si ferma
+    /** Chiude il ServerSocket: l'accept del main si sblocca e l'aggregatore si ferma */
     private void quit(){
         try {
             serverSocket.close();

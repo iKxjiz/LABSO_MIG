@@ -1,11 +1,13 @@
 package com.labso.mig.aggregator;
 
-// Nodo sensore registrato presso l'aggregatore.
+/** Nodo sensore registrato presso l'aggregatore; lo modifica solo la ResourceTable */
 public class Peer {
     private final String id; 
     private String ip; 
     private int port; 
+    /** Diventa false quando il peer fa quit o cade la connessione */
     private boolean availability = true;  
+    /** True mentre qualcuno sta scaricando da questo peer */
     private boolean tokenTaken = false; 
 
     Peer(String id, String ip, int port){

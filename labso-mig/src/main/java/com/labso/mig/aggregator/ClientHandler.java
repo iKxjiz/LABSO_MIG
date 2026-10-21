@@ -21,19 +21,26 @@ import com.labso.mig.shared.body.RemoteResources;
 import com.labso.mig.shared.body.ResourceName;
 import com.labso.mig.shared.body.ResourceNames;
 
+/** Sessione di un peer collegato, in un thread a parte: legge le sue richieste e risponde una alla volta */
 public class ClientHandler implements Runnable {
 
     private final Socket socket; 
     private final ResourceTable table; 
+    /** Id del peer di questa sessione, null finché non si registra */
     private String peerId = null;
+    /** Peer di cui questa sessione ha il token, null se non c'è un download in corso */
     private PeerAddress tokenPeer = null;
+    /** Rilevazione del download in corso, null se non ce n'è uno */
     private String tokenResource = null; 
 
+    /** Riceve la connessione del peer e la tabella condivisa */
     public ClientHandler(Socket socket, ResourceTable table){
         this.socket = socket; 
         this.table = table; 
     } 
 
+    /** Risponde alle richieste del peer finché non arriva QUIT o cade la connessione;
+     * alla fine libera il token e segna il peer come disconnesso */
     @Override 
     public void run(){
         try (
@@ -60,7 +67,7 @@ public class ClientHandler implements Runnable {
                     continue; 
                 } 
 
-                // prima di registrarsi si può solo fare PEER_INITIALIZATION o QUIT
+                // Prima di registrarsi si può solo fare PEER_INITIALIZATION o QUIT
                 if (peerId == null && type != RequestType.PEER_INITIALIZATION && type != RequestType.QUIT){
                     sendError(out, type, "Peer not registered"); 
                     continue; 
@@ -104,7 +111,7 @@ public class ClientHandler implements Runnable {
                         }
                     }
                 } catch (IllegalArgumentException e){
-                    // errore interno della tabella: lo segnaliamo e la sessione continua
+                    // Errore interno della tabella: lo segnaliamo e la sessione continua
                     System.out.println("Internal error: " + e); 
                     sendError(out, type, "Internal error"); 
                 }
@@ -122,7 +129,7 @@ public class ClientHandler implements Runnable {
         System.out.println(this.socket.getInetAddress() + " disconnected");
     }
 
-    // Registra il peer della sessione e gli comunica il suo id
+    /** Registra il peer della sessione e gli comunica il suo id */
     private void handleRegistration(Message request, PrintWriter out){
         RequestType type = RequestType.PEER_INITIALIZATION;
         
@@ -149,7 +156,7 @@ public class ClientHandler implements Runnable {
         out.println(Message.response(type, Status.OK, new AssignedId(peerId)).toJson()); 
     }
 
-    // Aggiunge una rilevazione del peer: ALREADY_PRESENT se ce l'aveva già
+    /** Aggiunge una rilevazione del peer: ALREADY_PRESENT se ce l'aveva già */
     private void handleAddResource(Message request, PrintWriter out){
         RequestType type = RequestType.ADD_RESOURCE; 
         ResourceName body; 
@@ -174,7 +181,7 @@ public class ClientHandler implements Runnable {
         out.println(Message.response(type, status).toJson());
     }
 
-    // Aggiunge tutte le rilevazioni inviate all'avvio: ERROR se anche un solo nome non è valido
+    /** Aggiunge tutte le rilevazioni inviate all'avvio: ERROR se anche un solo nome non è valido */
     private void handleAddResources(Message request, PrintWriter out){
         RequestType type = RequestType.ADD_RESOURCES; 
         ResourceNames body;
@@ -198,13 +205,13 @@ public class ClientHandler implements Runnable {
         out.println(Message.response(type, Status.OK).toJson());
     }
 
-    // Elenca le rilevazioni della rete con i peer disponibili che le possiedono
+    /** Elenca le rilevazioni della rete con i peer disponibili che le possiedono */
     private void handleListData(PrintWriter out){
         Map<String, List<String>> resources = table.listData(); 
         out.println(Message.response(RequestType.LIST_DATA, Status.OK, new RemoteResources(resources)).toJson());
     }
 
-    // Elenca gli altri peer connessi (escluso chi chiede)
+    /** Elenca gli altri peer connessi (escluso chi chiede) */
     private void handleListPeers(PrintWriter out){
         RequestType type = RequestType.LIST_PEERS;
     
@@ -212,7 +219,7 @@ public class ClientHandler implements Runnable {
         out.println(Message.response(type, Status.OK, new PeerList(peerList)).toJson());
     }
 
-    // Cerca un peer da cui scaricare la rilevazione e ne prende il token
+    /** Cerca un peer da cui scaricare la rilevazione e ne prende il token */
     private void handleDownloadRequest(Message request, PrintWriter out){
         RequestType type = RequestType.DOWNLOAD_REQUEST; 
         if(tokenPeer != null){
@@ -233,7 +240,7 @@ public class ClientHandler implements Runnable {
         proposePeer(type, body.name(), out); 
     }
 
-    // Download fallito: toglie il peer dai possessori, ne libera il token e ne propone un altro
+    /** Download fallito: toglie il peer dai possessori, ne libera il token e ne propone un altro */
     private void handleDownloadFailed(PrintWriter out){
         RequestType type = RequestType.DOWNLOAD_FAILED; 
         if (tokenPeer == null){
@@ -251,7 +258,7 @@ public class ClientHandler implements Runnable {
         proposePeer(type, resourceName, out); 
     }
     
-    // Chiude un download riuscito: rilascia il token del peer sorgente
+    /** Chiude un download riuscito: rilascia il token del peer sorgente */
     private void handleDownloadDone(PrintWriter out){
         RequestType type = RequestType.DOWNLOAD_DONE; 
         if (tokenPeer == null){
@@ -264,7 +271,8 @@ public class ClientHandler implements Runnable {
         out.println(Message.response(type, Status.OK).toJson()); 
     }
 
-    // Prende il token di un peer che ha la rilevazione (può attendere) e risponde al client
+    /** Prende il token di un peer che ha la rilevazione e risponde al client: se sono tutti 
+     * occupati aspetta che uno si liberi, NOT_AVAILABLE se nessun peer disponibile ce l'ha */
     private void proposePeer(RequestType type, String resourceName, PrintWriter out){
         PeerAddress source; 
         try {
@@ -283,7 +291,7 @@ public class ClientHandler implements Runnable {
         out.println(Message.response(type, Status.OK, new DownloadSource(source)).toJson()); 
     }
 
-    // Manda una risposta ERROR con il motivo
+    /** Manda una risposta ERROR con il motivo */
     private void sendError(PrintWriter out, RequestType type, String message){
         ErrorBody errorMsg = new ErrorBody(message);
         out.println(Message.response(type, Status.ERROR, errorMsg).toJson()); 

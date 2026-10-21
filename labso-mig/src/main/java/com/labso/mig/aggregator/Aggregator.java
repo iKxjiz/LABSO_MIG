@@ -6,8 +6,9 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketException; 
 
-
+/** Punto di partenza dell'aggregatore: si avvia indicando la porta su cui restare in ascolto */
 public class Aggregator {
+    /** Apre la porta, avvia la console e crea un thread per ogni peer che si collega, finché non arriva quit */
     public static void main(String[] args){
         if (args.length != 1) {
             System.err.println("Usage: java Aggregator <port>");
