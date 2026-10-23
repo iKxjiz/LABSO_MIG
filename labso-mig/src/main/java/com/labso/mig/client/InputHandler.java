@@ -4,22 +4,55 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.util.Scanner;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+
+import com.google.gson.Gson;
+import com.labso.mig.shared.Message;
+import com.labso.mig.shared.RequestType;
+import com.labso.mig.shared.body.Registration;
+import com.labso.mig.shared.body.ResourceName;
+import com.labso.mig.shared.body.ResourceNames;
 
 public class InputHandler implements Runnable {
 
-    Socket socket;
+    private Socket socket;
+    private DataHandler dataHandler;
+    private Gson gson = new Gson();
 
-    public InputHandler(Socket socket) {
+    private CountDownLatch initLatch;
+    private CountDownLatch firstResourcesLatch;
+
+    public InputHandler(Socket socket, DataHandler dataHandler) {
         this.socket = socket;
+        this.dataHandler = dataHandler;
+    }
+
+    public void setInitLatch(CountDownLatch initLatch) {
+        this.initLatch = initLatch;
+    }
+
+    public void setFirstResourcesLatch(CountDownLatch firstResourcesLatch) {
+        this.firstResourcesLatch = firstResourcesLatch;
     }
 
     @Override
     public void run() {
-        Scanner userInput = new Scanner(System.in);
-
-        try {
+        try (Scanner userInput = new Scanner(System.in)) {
             PrintWriter remote = new PrintWriter(this.socket.getOutputStream(), true);
             
+            //Inizializzazione del peer e comunicazione risorse prepopolate
+            try {
+                initializePeer(remote);
+                initLatch.await();
+
+                handleFirstComm(remote);
+                firstResourcesLatch.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+
             boolean loop = true;
             while (loop) {
                 String request = userInput.nextLine();
@@ -30,10 +63,6 @@ public class InputHandler implements Runnable {
                     break;
                 }
                 
-                /* no need to set a separate case
-                for download command as it's handled
-                server-side.
-                 */
                 switch(requestBody[0]) {
                     case "listdata" -> {
                         handleListdata(remote, requestBody);
@@ -42,8 +71,12 @@ public class InputHandler implements Runnable {
                         handleAdd(remote, requestBody);
                     }
                     case "quit" -> {
+                        //TODO probabilmente migliorare
                         remote.println(request);
                         loop = false;
+                    }
+                    case "download" -> {
+                        handleDownload(remote, requestBody);
                     }
                     default -> {
                         remote.println(request);
@@ -54,9 +87,20 @@ public class InputHandler implements Runnable {
         } catch (IOException e) {
             System.err.println("IOException caught: " + e);
             e.printStackTrace();
-        } finally {
-            userInput.close();
         }
+    }
+
+    private void initializePeer(PrintWriter remote) {
+        //[TO - DO] ottenere dal peerserver la porta
+        String output = outputWithBody(RequestType.PEER_INITIALIZATION, new Registration(5001));
+        remote.println(output);
+    }
+
+    private void handleFirstComm(PrintWriter remote) {
+        Set<String> initialMeasurements = this.dataHandler.getLocalMeasurementsSet();
+        String output =
+                outputWithBody(RequestType.ADD_RESOURCES, new ResourceNames(initialMeasurements));
+        remote.println(output);
     }
 
     private void handleListdata(PrintWriter remote, String[] requestBody) {
@@ -70,10 +114,11 @@ public class InputHandler implements Runnable {
         String requestType = requestBody[1];
         switch(requestType) {
             case "local" -> {
-                //[TO-DO]
+                dataHandler.listLocalData();
             }
             case "remote" -> {
-                remote.println("listdata remote");
+                Message request = Message.request(RequestType.LIST_DATA);
+                remote.println(request.toJson());
             }
             default -> {
                 System.out.println(USAGE_ERROR_MSG);
@@ -81,18 +126,35 @@ public class InputHandler implements Runnable {
         }
     }
 
-    private void handleAdd(PrintWriter remote, String[] requestBody) {
+    private void handleAdd(PrintWriter remote, String[] requestBody) throws IOException {
         final String USAGE_ERROR_MSG = "Incorrect command usage. \n"
                 + "Usage: add <resource name> <content>";
         if (requestBody.length < 3) {
-            System.out.println(USAGE_ERROR_MSG);
+            System.err.println(USAGE_ERROR_MSG);
             return;
         }
 
         String resourceName = requestBody[1];
         String resourceContent = requestBody[2];
-        //to be further implemented
+        dataHandler.addMeasurement(resourceName, resourceContent);
+
+        String output = outputWithBody(RequestType.ADD_RESOURCE, new ResourceName(resourceName));
+        remote.println(output);
     }
 
+    //TODO implementare
+    private void handleDownload(PrintWriter remote, String[] requestBody) throws IOException {
+        
+    }
+
+
+    // --- --- --- ---
+    // --- Helpers ---
+    // --- --- --- ---
+    private String outputWithBody(RequestType requestType, Object body) {
+        Message message = Message.request(requestType, body);
+        return message.toJson();
+    }
 }
+
 

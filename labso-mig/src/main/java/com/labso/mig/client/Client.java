@@ -16,14 +16,17 @@ public class Client {
             Socket socket = new Socket(host, port);
             System.out.println("Connected to server");
 
-            Thread inputHandler = new Thread(new InputHandler(socket));
-            Thread aggregatorReceiver = new Thread(new AggregatorReceiver(socket, inputHandler));
+            ThreadConfigurator threadConfigurator = new ThreadConfigurator(socket);
+            
+            Thread inputHandler = threadConfigurator.getInputHandler();
+            Thread aggregatorReceiver = threadConfigurator.getAggregatorReceiver(inputHandler);
 
             inputHandler.start();
             aggregatorReceiver.start();
 
             try {
                 inputHandler.join();
+                aggregatorReceiver.join();
                 socket.close();
                 System.out.println("Socket closed.");
             } catch (InterruptedException e) {
