@@ -1,0 +1,70 @@
+@startuml aggregatore-blocchi
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+hide circle
+hide stereotype
+skinparam roundCorner 15
+skinparam dpi 300
+skinparam defaultFontSize 12
+skinparam ArrowColor #000000EF
+skinparam ArrowFontColor #444444
+skinparam ArrowFontSize 11
+skinparam nodesep 50
+skinparam ranksep 60
+skinparam packageStyle rectangle
+skinparam packageTitleAlignment left
+skinparam package {
+  BorderColor #C46A12
+  FontColor #C46A12
+}
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #8A8A8A
+}
+skinparam class<<thread>> {
+  BackgroundColor #EAF3FC
+  BorderColor #4A7DB5
+}
+skinparam class<<risorsa>> {
+  BackgroundColor #FDF0E1
+  BorderColor #C46A12
+  BorderThickness 2
+}
+skinparam class<<esterno>> {
+  BackgroundColor #F5F5F5
+  BorderColor #AAAAAA
+}
+
+class "Nodi sensore" as nodi <<esterno>>
+
+package "Aggregatore" {
+  class "Ascolto delle connessioni" as acc <<thread>> {
+    attende i nodi e crea
+    una sessione per ognuno
+  }
+  class "Sessioni dei nodi" as sess <<thread>> {
+    una per ogni nodo collegato
+    PEER_1, PEER_2, PEER_3, ...
+  }
+  class "Tabella condivisa" as tab <<risorsa>> {
+    nodi registrati
+    chi possiede cosa
+    token di accesso
+  }
+  class "Registro dei download" as log <<risorsa>> {
+    ora, rilevazione, da, a
+    esito
+  }
+  class "Console" as con <<thread>> {
+    listdata, log, quit
+  }
+}
+nodi -down-> acc : si collegano
+acc .down.> sess : crea
+sess -down-> tab
+sess -down-> log
+con -up-> tab
+con -up-> log
+tab -[hidden]right- log
+@enduml
