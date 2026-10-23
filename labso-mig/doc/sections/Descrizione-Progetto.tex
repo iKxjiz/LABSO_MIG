@@ -2,8 +2,202 @@
 \chapter{Descrizione del progetto consegnato}
 % ===========================================
 
-% TO-DO
+Il progetto consiste in un sistema distribuito per la condivisione di rilevazioni
+tra nodi sensore. Ciascun nodo sensore mantiene localmente un insieme di rilevazioni
+e può ottenere quelle possedute dagli altri nodi tramite un trasferimento diretto.
+Il coordinamento è affidato a un nodo centrale, l'\textbf{aggregatore}, che mantiene
+l'associazione tra le rilevazioni presenti sulla rete e i nodi che le possiedono,
+senza conservarne il contenuto.
+
+All'avvio, un nodo sensore si registra presso l'aggregatore e gli comunica le
+rilevazioni di cui dispone. Durante l'esecuzione può notificare nuove rilevazioni,
+interrogare l'aggregatore sulle rilevazioni presenti sulla rete e sui nodi attivi,
+e scaricare una rilevazione da un altro nodo. L'aggregatore, attraverso la propria
+console, consente di consultare le rilevazioni disponibili e lo storico dei download,
+e di arrestarne l'esecuzione.
+
+Il sistema è soggetto a vincoli di concorrenza. L'aggregatore gestisce più nodi
+contemporaneamente e accede alla propria tabella in mutua esclusione. Ciascun nodo
+sensore serve invece una sola richiesta di download alla volta: le richieste
+successive vengono messe in attesa anziché rifiutate.
+
 \section{Architettura generale}
+
+Il sistema adotta un'architettura ibrida: le informazioni su quali nodi possiedono
+quali rilevazioni sono centralizzate nell'aggregatore, secondo il modello client-server, 
+mentre il contenuto delle rilevazioni viene trasferito direttamente tra i nodi sensore, 
+secondo il modello peer-to-peer.
+
+\slideimg[0.7\textwidth]{architettura-generale}{Architettura generale: l'aggregatore, i nodi sensore
+e le connessioni tra loro}
+
+{\small\textit{Nota:} le etichette sulle connessioni con l'aggregatore sono esempi:
+ogni nodo sensore invia tutti questi messaggi sulla propria connessione. La
+registrazione avviene in due tempi: prima la porta, poi l'elenco delle rilevazioni.\par}
+
+Nello schema l'aggregatore occupa la posizione centrale ed è collegato a ciascun nodo
+sensore tramite una connessione dedicata, rappresentata dalle linee continue. Su queste
+connessioni transitano esclusivamente informazioni di controllo: registrazione dei
+nodi, notifica delle rilevazioni, interrogazioni sullo stato della rete ed esito dei
+download. L'aggregatore mantiene l'elenco dei nodi registrati e, per ogni rilevazione,
+l'insieme dei nodi che la possiedono, svolgendo così la funzione di indice della rete.
+Le linee tratteggiate rappresentano invece i download, che avvengono direttamente tra
+due nodi sensore: l'aggregatore indica da quale nodo scaricare, ma non partecipa al
+trasferimento dei dati.
+
+Ne consegue che ciascun nodo sensore ricopre due ruoli distinti, entrambi visibili
+nello schema:
+\begin{itemize}
+\item \textbf{client dell'aggregatore}: stabilisce la connessione all'avvio, si
+    registra, comunica le proprie rilevazioni e interroga l'aggregatore sullo stato
+    della rete;
+\item \textbf{server per gli altri nodi sensore}: dispone di un proprio
+    \texttt{ServerSocket}, in ascolto sulla porta comunicata all'aggregatore durante
+    la registrazione, attraverso il quale fornisce le proprie rilevazioni ai nodi che
+    le richiedono.
+\end{itemize}
+Quando scarica una rilevazione, un nodo sensore agisce a sua volta da client nei
+confronti del nodo che la possiede.
+
+\subsection*{Connessioni}
+
+Tutte le comunicazioni avvengono tramite socket TCP. Il sistema prevede due tipi di
+connessione, corrispondenti alle linee continue e tratteggiate dello schema.
+
+\paragraph{Nodo sensore -- aggregatore.} L'aggregatore resta in ascolto su una porta
+stabilita al suo avvio; ciascun nodo sensore riceve l'indirizzo e la porta
+dell'aggregatore come parametri di avvio e apre subito la connessione. La
+connessione è persistente: rimane aperta per tutta la durata della sessione del nodo
+e viene chiusa quando il nodo esce, oppure quando termina in modo anomalo. Su di essa
+il nodo invia le proprie richieste e riceve, per ciascuna, una risposta
+dell'aggregatore, nello stesso ordine. L'aggregatore non apre mai connessioni verso i
+nodi: si limita a rispondere alle richieste che riceve.
+
+\paragraph{Nodo sensore -- nodo sensore.} Questa connessione viene aperta dal nodo che
+intende scaricare una rilevazione verso il \texttt{ServerSocket} del nodo indicato
+dall'aggregatore, ed è dedicata al trasferimento di quella rilevazione.
+% DA FARE: manca la durata della connessione tra nodi sensore (chiusa al termine di
+% ogni download?) e cosa succede se il nodo non ha più la rilevazione; dipende dal
+% protocollo che sta definendo Gabriele
+
+\subsection*{Informazioni scambiate}
+
+Sulla connessione con l'aggregatore un nodo sensore invia i seguenti tipi di
+richiesta; ogni risposta dell'aggregatore ne riporta l'esito.
+\begin{itemize}
+\item \textbf{Registrazione}: all'avvio il nodo comunica la porta su cui accetta le
+      richieste degli altri nodi; l'aggregatore registra il nodo con il suo indirizzo
+      e gli assegna un identificativo univoco (\texttt{PEER\_1}, \texttt{PEER\_2},
+      \ldots).
+\item \textbf{Notifica delle rilevazioni}: subito dopo la registrazione il nodo
+      comunica in un unico messaggio l'elenco completo delle rilevazioni che
+      possiede; in seguito notifica singolarmente ogni nuova rilevazione aggiunta.
+\item \textbf{Elenco delle rilevazioni sulla rete}: l'aggregatore restituisce le
+      rilevazioni disponibili e, per ciascuna, i nodi collegati che la possiedono.
+\item \textbf{Elenco dei nodi attivi}: l'aggregatore restituisce gli altri nodi
+      collegati, con indirizzo e porta.
+\item \textbf{Download}: il nodo chiede da quale nodo scaricare una rilevazione e,
+      al termine del trasferimento, ne comunica l'esito; in caso di fallimento
+      l'aggregatore propone, se esiste, un altro nodo.
+\item \textbf{Uscita}: il nodo comunica la propria disconnessione; le sue
+      rilevazioni restano nella tabella dell'aggregatore, ma non vengono più
+      proposte agli altri nodi.
+\end{itemize}
+
+Tra due nodi sensore transitano invece la richiesta di una rilevazione e la risposta
+con il suo contenuto.
+% DA FARE: manca il protocollo tra nodi sensore (cosa invia chi scarica, cosa
+% risponde il nodo se la rilevazione non è più presente); lo sta definendo Gabriele
+
+\subsection*{Struttura dell'aggregatore}
+
+L'aggregatore deve servire più nodi sensore contemporaneamente e, allo stesso tempo,
+accettare i comandi dell'utente dalla propria console. Per questo è organizzato in
+più thread eseguiti in modo concorrente, che condividono due strutture dati.
+
+\slideimg[0.4\textwidth]{aggregatore-blocchi}{Struttura dell'aggregatore: thread e strutture
+condivise}
+
+{\small\textit{Nota:} in azzurro i thread, in arancione le strutture condivise. Le
+frecce continue indicano l'accesso alle strutture, quella tratteggiata la creazione
+delle sessioni.\par}
+
+Nello schema il thread di \textbf{ascolto delle connessioni} attende i nodi sensore
+sulla porta dell'aggregatore e, per ogni nuova connessione, avvia una
+\textbf{sessione} dedicata. Ciascuna sessione riceve le richieste del proprio nodo,
+le elabora e invia le risposte per tutta la durata della connessione. Le sessioni sono
+indipendenti tra loro: l'attesa di un nodo non blocca il servizio degli altri.
+
+Le sessioni operano su due strutture condivise:
+\begin{itemize}
+\item la \textbf{tabella condivisa}, che contiene i nodi registrati con il loro stato
+      di connessione, l'associazione tra ogni rilevazione e i nodi che la possiedono,
+      e lo stato del token di accesso di ciascun nodo, cioè se è libero o occupato;
+\item il \textbf{registro dei download}, che conserva per ogni download concluso
+      l'ora, la rilevazione, il nodo sorgente, il nodo destinatario e l'esito.
+\end{itemize}
+Poiché più thread accedono alle stesse strutture, ciascuna di esse viene letta e
+modificata in mutua esclusione: un solo thread alla volta può operarvi, mentre gli
+altri attendono.
+% DA FARE: verificare il registro dei download quando il comando log è completato
+
+La \textbf{console} è eseguita in un thread separato, così che l'uso interattivo
+dell'aggregatore non interrompa il servizio verso i nodi. Fornisce i comandi
+\texttt{listdata} (rilevazioni disponibili sulla rete, lette dalla tabella),
+\texttt{log} (storico dei download, letto dal registro) e \texttt{quit} (arresto
+dell'aggregatore).
+
+\subsection*{Struttura del nodo sensore}
+
+Anche il nodo sensore è organizzato in più thread, poiché deve contemporaneamente
+accettare i comandi dell'utente, comunicare con l'aggregatore e servire le richieste
+degli altri nodi.
+
+% INSERIRE IMMAGINE: schema a blocchi del nodo sensore (stesso stile di
+% aggregatore-blocchi), da far rivedere a Ivan e Gabriele
+% DA FARE: manca la descrizione delle parti del nodo sensore (console, connessione
+% con l'aggregatore, server per gli altri nodi, rilevazioni locali); la scrivono
+% Ivan e Gabriele
+
+\subsection*{Un esempio: il download di una rilevazione}
+
+Si consideri una rete composta dall'aggregatore e da tre nodi sensore,
+\texttt{PEER\_1}, \texttt{PEER\_2} e \texttt{PEER\_3}, in cui la rilevazione
+\texttt{R0} è posseduta soltanto da \texttt{PEER\_1}. Il download di \texttt{R0} da
+parte di \texttt{PEER\_2} si svolge come segue:
+\begin{enumerate}
+\item \texttt{PEER\_2} chiede all'aggregatore da quale nodo può scaricare
+      \texttt{R0};
+\item l'aggregatore individua nella tabella i nodi collegati che possiedono
+      \texttt{R0}, sceglie \texttt{PEER\_1} e ne occupa il \emph{token di accesso}:
+      fino al termine del download, \texttt{PEER\_1} non viene proposto ad altri
+      nodi;
+\item l'aggregatore risponde a \texttt{PEER\_2} con l'indirizzo e la porta di
+      \texttt{PEER\_1};
+\item \texttt{PEER\_2} si connette direttamente a \texttt{PEER\_1}, richiede
+      \texttt{R0} e ne riceve il contenuto;
+\item \texttt{PEER\_2} comunica all'aggregatore l'esito positivo del download, e
+      l'aggregatore libera il token di \texttt{PEER\_1}.
+\end{enumerate}
+
+Se durante il download anche \texttt{PEER\_3} richiede \texttt{R0}, l'aggregatore
+trova un solo possessore, il cui token è occupato: la richiesta di \texttt{PEER\_3}
+non viene rifiutata, ma resta in attesa. Al passo 5, quando il token di
+\texttt{PEER\_1} viene liberato, l'aggregatore lo assegna alla richiesta di
+\texttt{PEER\_3}, che riceve l'indirizzo di \texttt{PEER\_1} e procede allo stesso
+modo.
+
+Se invece al passo 4 \texttt{PEER\_1} non possiede più la rilevazione,
+\texttt{PEER\_2} comunica all'aggregatore il fallimento del download. L'aggregatore
+rimuove \texttt{PEER\_1} dai possessori di \texttt{R0}, ne libera il token e propone
+un altro possessore, se esiste. In questo caso non ne esistono altri, e l'aggregatore
+risponde che la rilevazione non è disponibile sulla rete.
+
+Lo schema seguente riporta lo stesso scenario sotto forma di diagramma di sequenza,
+evidenziando l'ordine temporale dei messaggi scambiati tra i nodi e l'aggregatore.
+
+\slideimg[0.6\textwidth]{esempio-download}{Diagramma di sequenza del download di
+\texttt{R0}, con una richiesta concorrente in attesa}
 
 % TO-DO
 \section{Descrizione dettagliata delle singole componenti}
