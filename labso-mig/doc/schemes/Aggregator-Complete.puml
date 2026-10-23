@@ -1,0 +1,112 @@
+@startuml aggregatore-classi
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+skinparam dpi 300
+
+skinparam roundCorner 15
+skinparam ArrowColor #000000ef
+skinparam ArrowFontColor #444444
+skinparam class {
+BackgroundColor #FFFFFF
+BorderColor #8A8A8A
+StereotypeFontColor #666666
+}
+
+skinparam class<<thread>> {
+BackgroundColor #EAF3FC
+BorderColor #4A7DB5
+}
+
+skinparam class<<monitor>> {
+BackgroundColor #FDF0E1
+BorderColor #C46A12
+BorderThickness 2
+}
+
+skinparam class<<record>> {
+BackgroundColor #EAF6EC
+BorderColor #4C8F55
+}
+class Aggregator {
++ {static} main(args : String[])
+}
+class ResourceTable <<monitor>> {
+- peers : Map<String, Peer>
+- resources : Map<String, Set<Peer>>
++ registerPeer(...) : String
++ addResource(...) : boolean
++ listData() : Map<String, List<String>>
++ acquireToken(...) : PeerAddress
++ releaseToken(...)
++ disconnect(...)
+}
+
+class DownloadLog <<monitor>> {
+- records : List<DownloadRecord>
++ add(record : DownloadRecord)
++ list() : List<DownloadRecord>
+}
+
+class ClientHandler <<thread>> {
+- peerId : String
+- tokenPeer : PeerAddress
+- tokenTime : LocalTime
++ run()
+}
+
+class AggregatorConsole <<thread>> {
++ run()
+}
+
+class Peer {
+- id : String
+- ip : String
+- port : int
+- availability : boolean
+- tokenTaken : boolean
+}
+
+class PeerAddress <<record>> {
+id : String
+ip : String
+port : int
+}
+
+class DownloadRecord <<record>> {
+time : LocalTime
+resource : String
+from : String
+to : String
+outcome : DownloadOutcome
+}
+
+enum DownloadOutcome {
+SUCCESS
+FAILED
+INTERRUPTED
+}
+
+note right of Aggregator
+  crea un'unica ResourceTable
+  e un unico DownloadLog,
+  condivisi da tutti i thread
+end note
+
+Aggregator ..> AggregatorConsole : avvia
+Aggregator ..> ClientHandler : avvia uno\nper connessione
+AggregatorConsole -[hidden]right- ClientHandler
+Aggregator ..> ResourceTable
+Aggregator ..> DownloadLog
+
+AggregatorConsole -down-> ResourceTable
+ClientHandler -down-> DownloadLog
+AggregatorConsole -down-> DownloadLog
+ClientHandler -down-> ResourceTable
+ResourceTable -[hidden]right- DownloadLog
+
+ResourceTable *-down- Peer
+ResourceTable ..> PeerAddress : restituisce\ncopie immutabili
+DownloadLog *-down- DownloadRecord
+DownloadRecord -down-> DownloadOutcome
+@enduml
