@@ -1,0 +1,58 @@
+@startuml architettura-generale
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+hide circle
+hide stereotype
+skinparam roundCorner 15
+skinparam dpi 300
+skinparam defaultFontSize 12
+skinparam ArrowColor #000000EF
+skinparam ArrowFontColor #444444
+skinparam ArrowFontSize 11
+skinparam nodesep 80
+skinparam ranksep 70
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #8A8A8A
+}
+skinparam class<<aggregatore>> {
+  BackgroundColor #FDF0E1
+  BorderColor #C46A12
+  BorderThickness 2
+}
+skinparam class<<sensore>> {
+  BackgroundColor #EAF3FC
+  BorderColor #4A7DB5
+}
+
+class "Aggregatore" as agg <<aggregatore>> {
+  tabella di indice
+  chi possiede cosa
+}
+class "PEER_1" as p1 <<sensore>> {
+  rilevazioni locali
+  ServerSocket
+}
+class "PEER_2" as p2 <<sensore>> {
+  rilevazioni locali
+  ServerSocket
+}
+class "PEER_3" as p3 <<sensore>> {
+  rilevazioni locali
+  ServerSocket
+}
+class "PEER_4" as p4 <<sensore>> {
+  rilevazioni locali
+  ServerSocket
+}
+
+p2 -down- agg : add, chi ha R0?
+p1 -right- agg : richiesta lista
+agg -down- p3 : registrazione:\nporta e rilevazioni
+agg -right- p4 : download riuscito
+p1 <.up.> p2 : download
+p1 <.down.> p3 : download
+p4 <.up.> p2 : download
+p4 <.down.> p3 : download
+@enduml
