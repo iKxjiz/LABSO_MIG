@@ -1,0 +1,61 @@
+@startuml esempio-download
+skinparam shadowing false
+skinparam roundCorner 15
+skinparam dpi 300
+skinparam defaultFontSize 12
+skinparam ArrowColor #000000EF
+skinparam ArrowFontColor #444444
+skinparam ArrowFontSize 11
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam participant {
+  BackgroundColor #EAF3FC
+  BorderColor #4A7DB5
+}
+skinparam participant<<aggregatore>> {
+  BackgroundColor #FDF0E1
+  BorderColor #C46A12
+  BorderThickness 2
+}
+skinparam sequence {
+  LifeLineBorderColor #8A8A8A
+  GroupBorderColor #8A8A8A
+  GroupBackgroundColor #F5F5F5
+  DividerBackgroundColor #F5F5F5
+  DividerBorderColor #8A8A8A
+}
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #8A8A8A
+}
+hide stereotype
+hide footbox
+
+participant "PEER_2" as p2
+participant "Aggregatore" as agg <<aggregatore>>
+participant "PEER_1" as p1
+participant "PEER_3" as p3
+
+p2 -> agg : 1. da chi scarico R0?
+note over agg : 2. token di PEER_1\noccupato
+agg --> p2 : 3. indirizzo e porta di PEER_1
+
+p3 -> agg : da chi scarico R0?
+note over agg, p3 : unico possessore occupato:\nla richiesta resta in attesa
+
+p2 -> p1 : 4. richiesta di R0
+p1 --> p2 : contenuto di R0
+
+p2 -> agg : 5. download riuscito
+note over agg : token di PEER_1\nliberato e assegnato\nalla richiesta di PEER_3
+agg --> p2 : ok
+agg --> p3 : indirizzo e porta di PEER_1
+
+p3 -> p1 : richiesta di R0
+p1 --> p3 : contenuto di R0
+p3 -> agg : download riuscito
+note over agg : token di PEER_1\nliberato
+agg --> p3 : ok
+@enduml
