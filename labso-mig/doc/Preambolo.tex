@@ -18,6 +18,9 @@
 \usepackage{titlesec}
 \titleformat{\chapter}[hang]{\fontsize{22}{27}\selectfont\bfseries}{\thechapter}{1em}{}
 \titlespacing*{\chapter}{0pt}{0pt}{1.5em}
+% Numera e mette nell'indice anche le \subsubsection
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
 
 % Grafica, colori, figure
 \usepackage{graphicx}
@@ -45,7 +48,10 @@
   showstringspaces=false,
   keywordstyle=\color{codekey}\bfseries,
   stringstyle=\color{codestr},
-  columns=fullflexible
+  columns=fullflexible,
+  % listings non gestisce da solo le lettere accentate in UTF-8
+  literate={à}{{\`a}}1 {è}{{\`e}}1 {é}{{\'e}}1 {ì}{{\`i}}1
+           {ò}{{\`o}}1 {ù}{{\`u}}1 {È}{{\`E}}1
 }
 
 % Link
@@ -54,15 +60,19 @@
 % ---------- Comando per le immagini ----------
 % Nel testo:  \slideimg{nome-file}{didascalia}
 %         o:  \slideimg[larghezza]{nome-file}{didascalia}
+%         o:  \slideimg[larghezza]{nome-file}{didascalia}[nota sotto la didascalia]
 % Cerca doc/img/nome-file.png; se manca, mostra un riquadro col nome
 % La larghezza predefinita è 0.9\textwidth
-\newcommand{\slideimg}[3][0.9\textwidth]{%
-\begin{figure}[H]
+% La figura è mobile: LaTeX la mette dove c'è posto (qui, in cima o in fondo
+% alla pagina), così non restano mezze pagine vuote; la nota resta con la figura
+\NewDocumentCommand{\slideimg}{O{0.9\textwidth} m m o}{%
+\begin{figure}[!htbp]
 \centering
 \IfFileExists{img/#2.png}
 {\setlength{\fboxsep}{3pt}\fbox{\includegraphics[width=#1]{img/#2.png}}}
 {\fbox{\parbox[c][3.2cm][c]{0.88\textwidth}{\centering\itshape\small
 [ Manca l'immagine: \texttt{img/#2.png} ]}}}
 \caption{#3}
+\IfValueT{#4}{\par\vspace{0.3em}{\small\textit{Nota:} #4\par}}
 \end{figure}%
 }
