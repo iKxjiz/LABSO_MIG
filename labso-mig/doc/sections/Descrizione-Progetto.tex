@@ -30,10 +30,9 @@ secondo il modello peer-to-peer.
 
 \slideimg[0.7\textwidth]{architettura-generale}{Architettura generale: l'aggregatore, i nodi sensore
 e le connessioni tra loro}
-
-{\small\textit{Nota:} le etichette sulle connessioni con l'aggregatore sono esempi:
+[le etichette sulle connessioni con l'aggregatore sono esempi:
 ogni nodo sensore invia tutti questi messaggi sulla propria connessione. La
-registrazione avviene in due tempi: prima la porta, poi l'elenco delle rilevazioni.\par}
+registrazione avviene in due tempi: prima la porta, poi l'elenco delle rilevazioni.]
 
 Nello schema l'aggregatore occupa la posizione centrale ed è collegato a ciascun nodo
 sensore tramite una connessione dedicata, rappresentata dalle linee continue. Su queste
@@ -59,7 +58,7 @@ nello schema:
 Quando scarica una rilevazione, un nodo sensore agisce a sua volta da client nei
 confronti del nodo che la possiede.
 
-\subsection*{Connessioni}
+\subsection{Connessioni}
 
 Tutte le comunicazioni avvengono tramite socket TCP. Il sistema prevede due tipi di
 connessione, corrispondenti alle linee continue e tratteggiate dello schema.
@@ -80,7 +79,7 @@ dall'aggregatore, ed è dedicata al trasferimento di quella rilevazione.
 % ogni download?) e cosa succede se il nodo non ha più la rilevazione; dipende dal
 % protocollo che sta definendo Gabriele
 
-\subsection*{Informazioni scambiate}
+\subsection{Informazioni scambiate}
 
 Sulla connessione con l'aggregatore un nodo sensore invia i seguenti tipi di
 richiesta; ogni risposta dell'aggregatore ne riporta l'esito.
@@ -109,7 +108,7 @@ con il suo contenuto.
 % DA FARE: manca il protocollo tra nodi sensore (cosa invia chi scarica, cosa
 % risponde il nodo se la rilevazione non è più presente); lo sta definendo Gabriele
 
-\subsection*{Struttura dell'aggregatore}
+\subsection{Struttura dell'aggregatore}
 
 L'aggregatore deve servire più nodi sensore contemporaneamente e, allo stesso tempo,
 accettare i comandi dell'utente dalla propria console. Per questo è organizzato in
@@ -117,10 +116,9 @@ più thread eseguiti in modo concorrente, che condividono due strutture dati.
 
 \slideimg[0.4\textwidth]{aggregatore-blocchi}{Struttura dell'aggregatore: thread e strutture
 condivise}
-
-{\small\textit{Nota:} in azzurro i thread, in arancione le strutture condivise. Le
+[in azzurro i thread, in arancione le strutture condivise. Le
 frecce continue indicano l'accesso alle strutture, quella tratteggiata la creazione
-delle sessioni.\par}
+delle sessioni.]
 
 Nello schema il thread di \textbf{ascolto delle connessioni} attende i nodi sensore
 sulla porta dell'aggregatore e, per ogni nuova connessione, avvia una
@@ -147,7 +145,7 @@ dell'aggregatore non interrompa il servizio verso i nodi. Fornisce i comandi
 \texttt{log} (storico dei download, letto dal registro) e \texttt{quit} (arresto
 dell'aggregatore).
 
-\subsection*{Struttura del nodo sensore}
+\subsection{Struttura del nodo sensore}
 
 Anche il nodo sensore è organizzato in più thread, poiché deve contemporaneamente
 accettare i comandi dell'utente, comunicare con l'aggregatore e servire le richieste
@@ -159,7 +157,7 @@ degli altri nodi.
 % con l'aggregatore, server per gli altri nodi, rilevazioni locali); la scrivono
 % Ivan e Gabriele
 
-\subsection*{Un esempio: il download di una rilevazione}
+\subsection{Un esempio: il download di una rilevazione}
 
 Si consideri una rete composta dall'aggregatore e da tre nodi sensore,
 \texttt{PEER\_1}, \texttt{PEER\_2} e \texttt{PEER\_3}, in cui la rilevazione
@@ -187,20 +185,238 @@ non viene rifiutata, ma resta in attesa. Al passo 5, quando il token di
 \texttt{PEER\_3}, che riceve l'indirizzo di \texttt{PEER\_1} e procede allo stesso
 modo.
 
-Se invece al passo 4 \texttt{PEER\_1} non possiede più la rilevazione,
-\texttt{PEER\_2} comunica all'aggregatore il fallimento del download. L'aggregatore
-rimuove \texttt{PEER\_1} dai possessori di \texttt{R0}, ne libera il token e propone
-un altro possessore, se esiste. In questo caso non ne esistono altri, e l'aggregatore
-risponde che la rilevazione non è disponibile sulla rete.
-
 Lo schema seguente riporta lo stesso scenario sotto forma di diagramma di sequenza,
 evidenziando l'ordine temporale dei messaggi scambiati tra i nodi e l'aggregatore.
 
 \slideimg[0.6\textwidth]{esempio-download}{Diagramma di sequenza del download di
 \texttt{R0}, con una richiesta concorrente in attesa}
 
-% TO-DO
+Se invece al passo 4 \texttt{PEER\_1} non possiede più la rilevazione,
+\texttt{PEER\_2} comunica all'aggregatore il fallimento del download. L'aggregatore
+rimuove \texttt{PEER\_1} dai possessori di \texttt{R0}, ne libera il token e propone
+un altro possessore, se esiste. In questo caso non ne esistono altri, e l'aggregatore
+risponde che la rilevazione non è disponibile sulla rete.
+
 \section{Descrizione dettagliata delle singole componenti}
 
-% TO-DO
+Questa sezione descrive le componenti al livello delle classi Java. Il codice è
+organizzato in tre package: \texttt{com.labso.mig.aggregator} contiene l'aggregatore,
+\texttt{com.labso.mig.client} il nodo sensore e \texttt{com.labso.mig.shared} le
+classi usate da entrambi per costruire e leggere i messaggi. Poiché il formato dei
+messaggi è definito in un unico package condiviso, un campo rinominato su un lato
+diventa un errore di compilazione sull'altro, invece di un malfunzionamento
+visibile solo durante l'esecuzione.
+
+\subsection{Classi dell'aggregatore}
+
+\slideimg[0.85\textwidth]{aggregatore-classi}{Classi dell'aggregatore e relazioni
+tra loro}
+[in azzurro le classi eseguite come thread, in arancione i
+monitor condivisi, in verde i record immutabili. Le frecce tratteggiate indicano
+la creazione, quelle continue l'utilizzo; il rombo pieno indica che il monitor
+contiene gli oggetti collegati.]
+
+Lo schema riprende la struttura a blocchi della sezione precedente al livello delle
+classi. Il thread di ascolto delle connessioni corrisponde al metodo \texttt{main}
+di \texttt{Aggregator}, ciascuna sessione a un'istanza di \texttt{ClientHandler}
+eseguita nel proprio thread, la console ad \texttt{AggregatorConsole}. La tabella
+condivisa e il registro dei download sono realizzati da \texttt{ResourceTable} e
+\texttt{DownloadLog}, di cui esiste una sola istanza ciascuna.
+
+\paragraph{\texttt{Aggregator}.} Contiene il metodo \texttt{main}, eseguito nel
+thread principale creato dalla JVM. Il metodo verifica che sia stato indicato un
+unico argomento e che si tratti di una porta valida, apre il \texttt{ServerSocket}
+e crea l'unica istanza della tabella. Avvia poi il thread della console e resta in
+un ciclo di \texttt{accept()}: per ogni connessione accettata crea un
+\texttt{ClientHandler} e lo esegue in un nuovo thread. Il ciclo termina solo quando
+la console chiude il \texttt{ServerSocket} con il comando \texttt{quit}. Se la porta
+non è valida o è già occupata, l'aggregatore stampa un messaggio di errore e non
+avvia la console.
+
+\paragraph{\texttt{ClientHandler}.} Rappresenta la sessione di un nodo sensore e
+implementa \texttt{Runnable}. Riceve nel costruttore il socket della connessione e
+la tabella condivisa, e mantiene tre campi che descrivono lo stato della sessione:
+\begin{itemize}
+\item \texttt{peerId}, l'identificativo assegnato al nodo, \texttt{null} finché il
+      nodo non si registra;
+\item \texttt{tokenPeer} e \texttt{tokenResource}, il nodo di cui la sessione
+      possiede il token di accesso e la rilevazione in corso di download,
+      entrambi \texttt{null} se non c'è un download in corso.
+\end{itemize}
+Questi campi sono letti e scritti soltanto dal thread della sessione, quindi non
+richiedono sincronizzazione. Il metodo \texttt{run} legge le richieste una riga
+alla volta, le converte in messaggi, applica i controlli comuni a tutti i tipi di
+richiesta e passa ciascuna al metodo di gestione corrispondente
+(\texttt{handleRegistration}, \texttt{handleAddResource}, \ldots). Ogni metodo di
+gestione valida i dati ricevuti prima di invocare la tabella, che riceve quindi
+soltanto dati corretti.
+
+\paragraph{\texttt{ResourceTable}.} È il monitor che contiene tutto lo stato
+condiviso tra le sessioni: tutti i suoi metodi pubblici sono \texttt{synchronized}
+e nessuna sua struttura interna viene restituita all'esterno. Le strutture sono:
+\begin{itemize}
+\item \texttt{peers}, una \texttt{Map<String, Peer>} che associa a ogni
+      identificativo il nodo corrispondente, compresi i nodi disconnessi;
+\item \texttt{resources}, una \texttt{Map<String, LinkedHashSet<Peer>>} che associa
+      al nome di ogni rilevazione l'insieme dei nodi che la possiedono;
+\item \texttt{nextId}, il numero da usare per il prossimo identificativo.
+\end{itemize}
+L'insieme dei possessori è un \texttt{LinkedHashSet} per due motivi: impedisce che
+uno stesso nodo compaia due volte per la stessa rilevazione, anche se il client
+ripete la notifica, e mantiene un ordine, che viene usato per scegliere a turno il
+nodo da proporre. La tabella garantisce inoltre una proprietà sulle proprie
+strutture: ogni rilevazione presente in \texttt{resources} ha almeno un possessore.
+Quando un insieme rimane vuoto, la rilevazione viene rimossa; di conseguenza, una
+rilevazione assente da \texttt{resources} è sempre una rilevazione che nessun nodo
+possiede.
+
+I metodi principali sono:
+\begin{itemize}
+\item \texttt{registerPeer}: registra un nodo con il suo indirizzo e la porta del
+      suo server e restituisce l'identificativo assegnato (\texttt{PEER\_1},
+      \texttt{PEER\_2}, \ldots);
+\item \texttt{addResources} e \texttt{addResource}: aggiungono al nodo
+      rispettivamente l'elenco iniziale delle rilevazioni, in un'unica operazione,
+      e una singola nuova rilevazione; \texttt{addResource} restituisce
+      \texttt{false} se il nodo la possedeva già;
+\item \texttt{listData}: restituisce una copia delle rilevazioni con i nodi
+      collegati che le possiedono, ordinate per nome; le rilevazioni senza alcun
+      possessore collegato non compaiono;
+\item \texttt{listPeers}: restituisce gli altri nodi collegati, con indirizzo e
+      porta, ordinati per numero di identificativo;
+\item \texttt{acquireToken}: sceglie un nodo da cui scaricare una rilevazione e ne
+      occupa il token; se tutti i possessori sono occupati attende, se nessun
+      possessore è collegato restituisce \texttt{null};
+\item \texttt{releaseToken}: libera il token di un nodo e risveglia le sessioni in
+      attesa;
+\item \texttt{removeEntry}: dopo un download fallito, toglie un nodo dai
+      possessori di una rilevazione;
+\item \texttt{disconnect}: segna un nodo come non disponibile, lasciando le sue
+      rilevazioni nella tabella.
+\end{itemize}
+
+\paragraph{\texttt{Peer}.} Rappresenta un nodo registrato: identificativo, indirizzo,
+porta del server, disponibilità e stato del token. I metodi che ne modificano lo
+stato hanno visibilità di package, quindi possono essere chiamati soltanto dalla
+\texttt{ResourceTable}, all'interno dei suoi metodi sincronizzati. Ogni nodo è
+rappresentato da un unico oggetto \texttt{Peer}, creato al momento della
+registrazione e recuperato sempre tramite il suo identificativo: lo stesso oggetto
+compare nel registro e negli insiemi dei possessori, per cui basta aggiornarlo una
+volta perché il cambiamento valga ovunque.
+
+\paragraph{\texttt{PeerAddress}.} È un \texttt{record} immutabile con
+identificativo, indirizzo e porta di un nodo. La tabella lo restituisce al posto
+del \texttt{Peer}, che è mutabile, quando un'informazione deve essere usata fuori
+dai suoi metodi sincronizzati, ad esempio per rispondere al client con il nodo da
+cui scaricare.
+
+\paragraph{\texttt{AggregatorConsole}.} Implementa \texttt{Runnable} ed è eseguita
+in un thread separato. Legge i comandi dall'input standard e usa la stessa istanza
+della tabella delle sessioni: \texttt{listdata} legge le rilevazioni dalla tabella,
+\texttt{quit} chiude il \texttt{ServerSocket} e \texttt{log} legge il registro dei
+download.
+
+\paragraph{\texttt{DownloadLog}, \texttt{DownloadRecord} e
+\texttt{DownloadOutcome}.} Realizzano il registro dei download. \texttt{DownloadLog}
+è un secondo monitor, separato dalla tabella, che contiene la lista delle voci e
+offre due metodi sincronizzati: uno aggiunge una voce, l'altro restituisce una copia
+immutabile della lista. Ogni voce è un \texttt{record} \texttt{DownloadRecord} con
+ora, rilevazione, nodo sorgente, nodo destinatario ed esito, e l'esito è uno dei
+valori dell'enumerazione \texttt{DownloadOutcome}: \texttt{SUCCESS},
+\texttt{FAILED} o \texttt{INTERRUPTED}. Una voce viene aggiunta una sola volta, a
+download concluso, dalla sessione che possedeva il token.
+% DA FARE: verificare classi, metodi ed esiti quando il comando log è completato
+
+\paragraph{Classi condivise.} Il package \texttt{shared} contiene la classe
+\texttt{Message}, che rappresenta sia le richieste sia le risposte, le
+enumerazioni \texttt{RequestType} e \texttt{Status}, che elencano i tipi di
+richiesta e gli esiti possibili, e un \texttt{record} per ogni forma di contenuto
+dei messaggi (ad esempio \texttt{Registration}, \texttt{ResourceName},
+\texttt{DownloadSource}). \texttt{Message} converte i messaggi da e verso il formato
+JSON attraverso un'unica istanza della libreria Gson, condivisa da tutti i thread.
+
+\subsection{Gestione delle richieste nell'aggregatore}
+
+Questa sottosezione descrive che cosa accade nell'aggregatore quando arriva ciascun
+tipo di richiesta. Alcune regole valgono per tutte le richieste e sono verificate in
+un unico punto del metodo \texttt{run} del \texttt{ClientHandler}, prima di
+scegliere il metodo di gestione:
+\begin{itemize}
+\item una riga che non è un messaggio valido, o un tipo di richiesta sconosciuto,
+      ricevono una risposta di errore, ma la connessione resta aperta;
+\item prima della registrazione sono accettate soltanto la registrazione stessa e
+      l'uscita; ogni altra richiesta riceve l'errore \texttt{Peer not registered};
+\item ogni richiesta riceve esattamente una risposta, con lo stesso tipo della
+      richiesta e l'esito (\texttt{OK}, \texttt{ALREADY\_PRESENT},
+      \texttt{NOT\_AVAILABLE} oppure \texttt{ERROR} con il motivo).
+\end{itemize}
+
+\paragraph{Registrazione.} La sessione rifiuta una seconda registrazione e una
+porta fuori dall'intervallo 1--65535. Ricava l'indirizzo del nodo dal socket della
+connessione, chiama \texttt{registerPeer} e salva l'identificativo ottenuto nel
+campo \texttt{peerId}, poi lo comunica al nodo nella risposta.
+
+\paragraph{Rilevazioni iniziali.} La sessione controlla tutti i nomi ricevuti prima
+di modificare la tabella: ogni nome deve essere una sola parola, senza spazi. Se
+anche un solo nome non è valido risponde con un errore e non aggiunge nulla;
+altrimenti chiama \texttt{addResources}, che aggiunge tutte le rilevazioni in
+un'unica sezione critica. Un elenco vuoto è un caso normale e riceve \texttt{OK}.
+
+\paragraph{Nuova rilevazione.} Dopo lo stesso controllo sul nome, la sessione chiama
+\texttt{addResource} e risponde \texttt{OK} se la rilevazione è stata aggiunta,
+\texttt{ALREADY\_PRESENT} se il nodo la possedeva già.
+
+\paragraph{Elenco delle rilevazioni e dei nodi.} La sessione chiama
+\texttt{listData} oppure \texttt{listPeers} e invia la copia ottenuta. Il nodo che
+fa la richiesta è escluso dall'elenco dei nodi.
+
+\paragraph{Richiesta di download.} La sessione rifiuta la richiesta se ha già un
+download in corso, poi controlla il nome e chiama \texttt{acquireToken}. Il metodo
+esamina i possessori della rilevazione nell'ordine dell'insieme e scarta quelli
+non collegati e il nodo che fa la richiesta; tra i rimanenti sceglie il primo con il
+token libero, ne occupa il token e lo sposta in fondo all'insieme, così che la
+richiesta successiva parta da un altro nodo. La traccia non stabilisce come
+scegliere il nodo: abbiamo adottato questa rotazione perché distribuisce le
+richieste tra i possessori senza messaggi aggiuntivi. Le alternative considerate
+erano scegliere sempre il primo nodo disponibile, che sovraccarica sempre lo stesso,
+e scegliere in base al carico effettivo di ciascun nodo, che richiederebbe
+all'aggregatore informazioni che non possiede. Se tutti i possessori collegati
+hanno il token occupato, la sessione resta in attesa all'interno di
+\texttt{acquireToken}; se nessun altro possessore è collegato, il metodo restituisce
+\texttt{null} e la sessione risponde \texttt{NOT\_AVAILABLE}. Negli altri casi la
+sessione salva nei propri campi il nodo e la rilevazione e risponde con indirizzo e
+porta del nodo scelto.
+
+\paragraph{Download riuscito.} La sessione libera il token del nodo sorgente con
+\texttt{releaseToken}, azzera il proprio stato del download e risponde \texttt{OK}.
+
+\paragraph{Download fallito.} La sessione rimuove il nodo sorgente dai possessori
+della rilevazione con \texttt{removeEntry}, ne libera il token e ripete la scelta
+per la stessa rilevazione, rispondendo come per una richiesta di download. Il
+ciclo previsto dalla traccia termina quando un download riesce oppure quando
+l'aggregatore risponde \texttt{NOT\_AVAILABLE}.
+
+\paragraph{Uscita.} La sessione segna il nodo come non disponibile con
+\texttt{disconnect}, risponde \texttt{OK} e termina. Le rilevazioni del nodo
+restano nella tabella, ma da quel momento non compaiono negli elenchi e non vengono
+proposte per i download.
+
+\paragraph{Comandi della console.} \texttt{listdata} ottiene la stessa copia
+restituita alle sessioni e la stampa con una riga per rilevazione;
+\texttt{quit} chiude il \texttt{ServerSocket}, provocando l'arresto
+dell'aggregatore; \texttt{log} stampa una riga per ogni voce del registro dei
+download.
+% DA FARE: completare log quando il comando è implementato
+
+\subsection{Classi del nodo sensore}
+
+% INSERIRE IMMAGINE: schema delle classi del nodo sensore (stesso stile di
+% aggregatore-classi), quando Ivan e Gabriele finiscono il codice
+% DA FARE: manca la descrizione delle classi del nodo sensore (Client,
+% ThreadConfigurator, InputHandler, AggregatorReceiver, DataHandler, PeerServer,
+% PeerRequestHandler) e di come gestiscono i comandi; la scrivono Ivan e Gabriele
+
 \section{Suddivisione del lavoro tra i membri del gruppo}
+
+% DA FARE: la scrive Ivan (divisione dei ruoli, requisiti assegnati a ciascuno,
+% classi di cui ognuno è responsabile, come si è organizzato il lavoro nel tempo)
