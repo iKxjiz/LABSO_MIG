@@ -1,0 +1,13 @@
+{
+  "MEASUREMENTS": {
+    "consumo_garage": "consumo 2717 W",
+    "pioggia_magazzino": "pioggia 9.4 mm",
+    "pioggia_serra": "pioggia 16.8 mm",
+    "pm10_garage": "pm10 43 ug/m3",
+    "pm25_aula": "pm25 32 ug/m3",
+    "pm25_salotto": "pm25 8 ug/m3",
+    "temperatura_strada": "temperatura 17.4 C",
+    "umidita_cucina": "umidita 32 %",
+    "umidita_laboratorio": "umidita 45 %"
+  }
+}

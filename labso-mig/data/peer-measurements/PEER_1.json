@@ -1,0 +1,16 @@
+{
+  "MEASUREMENTS": {
+    "co2_magazzino": "co2 901 ppm",
+    "co2_serra": "co2 1168 ppm",
+    "consumo_centro": "consumo 1126 W",
+    "livello_tetto": "livello 20 %",
+    "luminosita_cantina": "luminosita 541 lux",
+    "pm25_bagno": "pm25 23 ug/m3",
+    "pm25_ufficio": "pm25 30 ug/m3",
+    "pressione_ufficio": "pressione 1005 hPa",
+    "rumore_corridoio": "rumore 72 dB",
+    "rumore_garage": "rumore 67 dB",
+    "umidita_laboratorio": "umidita 39 %",
+    "vento_magazzino": "vento 3.5 m/s"
+  }
+}

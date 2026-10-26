@@ -1,0 +1,19 @@
+{
+  "MEASUREMENTS": {
+    "co2_laboratorio": "co2 1051 ppm",
+    "luminosita_cantina": "luminosita 389 lux",
+    "luminosita_serra": "luminosita 151 lux",
+    "pioggia_aula": "pioggia 14.6 mm",
+    "pioggia_magazzino": "pioggia 18.6 mm",
+    "pioggia_terrazza": "pioggia 14.9 mm",
+    "pioggia_ufficio": "pioggia 5.3 mm",
+    "pm10_centro": "pm10 12 ug/m3",
+    "pm25_bagno": "pm25 34 ug/m3",
+    "pm25_salotto": "pm25 30 ug/m3",
+    "pressione_camera": "pressione 1028 hPa",
+    "pressione_cantina": "pressione 1000 hPa",
+    "temperatura_cucina": "temperatura 21.2 C",
+    "umidita_laboratorio": "umidita 80 %",
+    "vento_magazzino": "vento 5.0 m/s"
+  }
+}

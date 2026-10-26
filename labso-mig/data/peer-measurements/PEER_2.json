@@ -1,0 +1,13 @@
+{
+  "MEASUREMENTS": {
+    "consumo_cucina": "consumo 336 W",
+    "livello_cantina": "livello 52 %",
+    "pioggia_aula": "pioggia 4.4 mm",
+    "pioggia_serra": "pioggia 17.3 mm",
+    "pm25_aula": "pm25 32 ug/m3",
+    "pressione_giardino": "pressione 1012 hPa",
+    "temperatura_strada": "temperatura 26.8 C",
+    "umidita_aula": "umidita 55 %",
+    "umidita_ufficio": "umidita 34 %"
+  }
+}

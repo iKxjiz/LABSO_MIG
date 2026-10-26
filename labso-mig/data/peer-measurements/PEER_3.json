@@ -1,0 +1,18 @@
+{
+  "MEASUREMENTS": {
+    "co2_laboratorio": "co2 1027 ppm",
+    "consumo_centro": "consumo 1800 W",
+    "consumo_garage": "consumo 406 W",
+    "livello_tetto": "livello 63 %",
+    "luminosita_aula": "luminosita 792 lux",
+    "luminosita_salotto": "luminosita 482 lux",
+    "pioggia_aula": "pioggia 15.3 mm",
+    "pioggia_strada": "pioggia 6.1 mm",
+    "pm10_corridoio": "pm10 44 ug/m3",
+    "pm25_bagno": "pm25 14 ug/m3",
+    "pm25_strada": "pm25 17 ug/m3",
+    "pm25_ufficio": "pm25 13 ug/m3",
+    "pressione_giardino": "pressione 1002 hPa",
+    "umidita_cantina": "umidita 77 %"
+  }
+}

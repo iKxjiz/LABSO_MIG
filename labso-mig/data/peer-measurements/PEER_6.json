@@ -1,0 +1,17 @@
+{
+  "MEASUREMENTS": {
+    "co2_cantina": "co2 1109 ppm",
+    "co2_centro": "co2 1124 ppm",
+    "co2_garage": "co2 659 ppm",
+    "co2_laboratorio": "co2 619 ppm",
+    "luminosita_cantina": "luminosita 731 lux",
+    "luminosita_salotto": "luminosita 537 lux",
+    "pm10_laboratorio": "pm10 30 ug/m3",
+    "pm25_bagno": "pm25 6 ug/m3",
+    "pm25_salotto": "pm25 21 ug/m3",
+    "pm25_strada": "pm25 31 ug/m3",
+    "umidita_aula": "umidita 54 %",
+    "umidita_cantina": "umidita 31 %",
+    "vento_bagno": "vento 8.5 m/s"
+  }
+}
