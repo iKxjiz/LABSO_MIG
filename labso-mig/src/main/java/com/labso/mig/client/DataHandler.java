@@ -31,6 +31,10 @@ public class DataHandler{
             this.MEASUREMENTS.put(key, value);
         }
 
+        public String get(String key) {
+           return this.MEASUREMENTS.get(key);
+        }
+
         @Override 
         public String toString() {
             StringBuilder output = new StringBuilder("Measurements: \n");
@@ -41,10 +45,10 @@ public class DataHandler{
         }
     }
 
-    /* 
+    /*
     Risolve automaticamente "data/peer-measurements" rispetto 
     alla root del progetto
-    */ 
+    */
     private static final Path MEASUREMENTS_DIR = 
                     Paths.get("data","peer-measurements");
 
@@ -57,6 +61,17 @@ public class DataHandler{
     private final Lock WRITE_LOCK = RW_LOCK.writeLock();
 
     private volatile boolean isInitialized;
+
+    // Variabile di stato che memorizza temporaneamente il nome della risorsa in fase di richiesta
+    private volatile String pendingDownload = null;
+
+    public void setPendingDownload(String resourceName) {
+        this.pendingDownload = resourceName;
+    }
+
+    public String getPendingDownload() {
+        return this.pendingDownload;
+    }
 
     public DataHandler() {
         this.isInitialized = false;
@@ -215,6 +230,18 @@ public class DataHandler{
                 || requestedFile.getNameCount() != 1
                 || !fileHeader.equals(correctHeader)) {
             throw new IllegalArgumentException("Please specify a real Peer node.");
+        }
+    }
+
+    /**
+     * Recupera il contenuto di una specifica misurazione in modo thread-safe.
+     */
+    public String getMeasurement(String key) {
+        READ_LOCK.lock();
+        try {
+            return this.localMeasurements.get(key);
+        } finally {
+            READ_LOCK.unlock();
         }
     }
 
