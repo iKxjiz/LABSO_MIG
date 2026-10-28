@@ -19,14 +19,21 @@ public class Client {
             ThreadConfigurator threadConfigurator = new ThreadConfigurator(socket);
             
             Thread inputHandler = threadConfigurator.getInputHandler();
+            //l'ordine non è casuale, deve esistere l'inputhandler per poterli configurare
+            Thread peerServer = threadConfigurator.getPeerServer();
             Thread aggregatorReceiver = threadConfigurator.getAggregatorReceiver(inputHandler);
+            Thread peerRequestHandler = threadConfigurator.getPeerRequestHandler();
 
             inputHandler.start();
+            peerServer.start();
             aggregatorReceiver.start();
+            peerRequestHandler.start();
 
             try {
                 inputHandler.join();
                 aggregatorReceiver.join();
+                peerServer.join();
+                peerRequestHandler.join();
                 socket.close();
                 System.out.println("Socket closed.");
             } catch (InterruptedException e) {

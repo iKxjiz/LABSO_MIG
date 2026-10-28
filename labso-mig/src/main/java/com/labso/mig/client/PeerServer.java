@@ -3,13 +3,20 @@ package com.labso.mig.client;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.concurrent.CountDownLatch;
 
 public class PeerServer implements Runnable {
     private final DataHandler dataHandler;
     private int localPort;
+    
+    // Variabili per la sincronizzazione richieste dal collega
+    private final CountDownLatch serverAvailableLatch;
+    private final InputHandler inputHandler;
 
-    public PeerServer(DataHandler dataHandler) {
+    public PeerServer(DataHandler dataHandler, CountDownLatch serverAvailableLatch, InputHandler inputHandler) {
         this.dataHandler = dataHandler;
+        this.serverAvailableLatch = serverAvailableLatch;
+        this.inputHandler = inputHandler;
     }
 
     @Override
@@ -19,12 +26,17 @@ public class PeerServer implements Runnable {
             this.localPort = serverSocket.getLocalPort();
             System.out.println("P2P Server in ascolto sulla porta: " + this.localPort);
 
+            // Passiamo la porta appena generata all'InputHandler
+            this.inputHandler.setPeerServerPort(this.localPort);
+            // Liberiamo la latch per far sbloccare il resto del sistema
+            this.serverAvailableLatch.countDown();
+
             while (!Thread.currentThread().isInterrupted()) {
                 // Rimane in attesa bloccante del prossimo peer
                 Socket peerSocket = serverSocket.accept();
                 
                 // Gestione sequenziale: elabora la richiesta PRIMA di accettare la successiva.
-                // Le altre richieste si accodano naturalmente a livello TCP.
+                // Le altre richieste si accodano a livello TCP.
                 PeerRequestHandler handler = new PeerRequestHandler(peerSocket, dataHandler);
                 handler.run();
             }

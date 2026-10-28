@@ -4,9 +4,8 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.util.Scanner;
-import java.util.Set;
 
-public class PeerRequestHandler {
+public class PeerRequestHandler implements Runnable{
     private final Socket socket;
     private final DataHandler dataHandler;
 
@@ -15,6 +14,7 @@ public class PeerRequestHandler {
         this.dataHandler = dataHandler;
     }
 
+    @Override
     public void run() {
         try (
             Scanner in = new Scanner(socket.getInputStream());

@@ -20,12 +20,19 @@ public class InputHandler implements Runnable {
     private DataHandler dataHandler;
     private Gson gson = new Gson();
 
+    private CountDownLatch serverAvailableLatch;
     private CountDownLatch initLatch;
     private CountDownLatch firstResourcesLatch;
+
+    private int peerServerPort;
 
     public InputHandler(Socket socket, DataHandler dataHandler) {
         this.socket = socket;
         this.dataHandler = dataHandler;
+    }
+
+    public void setServerAvailableLatch(CountDownLatch serverAvailableLatch) {
+        this.serverAvailableLatch = serverAvailableLatch;
     }
 
     public void setInitLatch(CountDownLatch initLatch) {
@@ -36,6 +43,10 @@ public class InputHandler implements Runnable {
         this.firstResourcesLatch = firstResourcesLatch;
     }
 
+    public void setPeerServerPort(int peerServerPort) {
+        this.peerServerPort = peerServerPort;
+    }
+
     @Override
     public void run() {
         try (Scanner userInput = new Scanner(System.in)) {
@@ -43,6 +54,7 @@ public class InputHandler implements Runnable {
             
             //Inizializzazione del peer e comunicazione risorse prepopolate
             try {
+                serverAvailableLatch.await();
                 initializePeer(remote);
                 initLatch.await();
 
@@ -91,8 +103,8 @@ public class InputHandler implements Runnable {
     }
 
     private void initializePeer(PrintWriter remote) {
-        //[TO - DO] ottenere dal peerserver la porta
-        String output = outputWithBody(RequestType.PEER_INITIALIZATION, new Registration(5001));
+        String output = 
+            outputWithBody(RequestType.PEER_INITIALIZATION, new Registration(peerServerPort));
         remote.println(output);
     }
 
