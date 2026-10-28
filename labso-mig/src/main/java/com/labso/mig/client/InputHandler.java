@@ -83,8 +83,8 @@ public class InputHandler implements Runnable {
                         handleAdd(remote, requestBody);
                     }
                     case "quit" -> {
-                        //TODO probabilmente migliorare
-                        remote.println(request);
+                        Message quitMessage = Message.request(RequestType.QUIT);
+                        remote.println(quitMessage);
                         loop = false;
                     }
                     case "download" -> {

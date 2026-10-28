@@ -13,6 +13,9 @@ public class PeerServer implements Runnable {
     private final CountDownLatch serverAvailableLatch;
     private final InputHandler inputHandler;
 
+    // Variabile di istanza per permettere la chiusura asincrona
+    private ServerSocket serverSocket;
+
     public PeerServer(DataHandler dataHandler, CountDownLatch serverAvailableLatch, InputHandler inputHandler) {
         this.dataHandler = dataHandler;
         this.serverAvailableLatch = serverAvailableLatch;
@@ -22,7 +25,8 @@ public class PeerServer implements Runnable {
     @Override
     public void run() {
         // Avvia il server su una porta effimera libera
-        try (ServerSocket serverSocket = new ServerSocket(0)) {
+        try {
+            this.serverSocket = new ServerSocket(0);
             this.localPort = serverSocket.getLocalPort();
             System.out.println("P2P Server in ascolto sulla porta: " + this.localPort);
 
@@ -47,5 +51,14 @@ public class PeerServer implements Runnable {
 
     public int getLocalPort() {
         return this.localPort;
+    }
+
+    // Sblocca la accept() chiudendo il socket e avvia l'arresto del thread
+    public void stopServer(){
+        if(this.serverSocket != null && !this.serverSocket.isClosed()){
+            try{
+                this.serverSocket.close();
+            } catch(IOException e){ }
+        }
     }
 }

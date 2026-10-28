@@ -43,7 +43,8 @@ public class AggregatorReceiver implements Runnable {
     @Override
     public void run() {
         try (Scanner from = new Scanner(this.socket.getInputStream())) {
-            while (true) {
+            boolean running = true;
+            while (running && from.hasNextLine()) {
                 String response = from.nextLine();
                 Message responseMessage = Message.fromJson(response);
                 
@@ -69,6 +70,12 @@ public class AggregatorReceiver implements Runnable {
                     case DOWNLOAD_DONE -> {
                         if (responseMessage.getStatus() == Status.OK) {
                             System.out.println("Token rilasciato con successo. Download completato.");
+                        }
+                    }
+                    case QUIT -> {
+                        if (responseMessage.getStatus() == Status.OK){
+                            System.out.println("Disconnessione confermata dall'Aggregatore. Arresto in corso...");
+                            running = false;
                         }
                     }
                     default -> {   
