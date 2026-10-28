@@ -160,6 +160,7 @@ public class AggregatorReceiver implements Runnable {
         } else {
             String errorMsg = responseMessage.getBody(ErrorBody.class).message();
             System.err.println("Errore richiesta download: " + errorMsg);
+            dataHandler.setPendingDownload(null); // Reset, ripartenza pulita
         }
     }
 
@@ -175,7 +176,7 @@ public class AggregatorReceiver implements Runnable {
         }
 
         try (
-            // Fase 3: Connessione P2P Diretta
+            // Connessione P2P Diretta
             Socket p2pSocket = new Socket(targetIp, targetPort);
             Scanner p2pIn = new Scanner(p2pSocket.getInputStream());
             PrintWriter p2pOut = new PrintWriter(p2pSocket.getOutputStream(), true)
@@ -193,14 +194,14 @@ public class AggregatorReceiver implements Runnable {
                     throw new IOException("Il peer target non possiede più la risorsa.");
                 }
 
-                // Fase 4: Salvataggio Locale
+                // Salvataggio Locale
                 dataHandler.addMeasurement(resourceName, downloadedContent);
                 System.out.println("Risorsa scaricata e salvata con successo!");
                 
                 // Resettiamo il download in sospeso
                 dataHandler.setPendingDownload(null);
 
-                // Fase 5: Rilascio del Token (Successo)
+                // Rilascio del Token (Successo)
                 sendToAggregator(Message.request(RequestType.DOWNLOAD_DONE));
             } else {
                 throw new IOException("Il peer non ha inviato dati.");
@@ -208,7 +209,7 @@ public class AggregatorReceiver implements Runnable {
 
         } catch (IOException e) {
             System.err.println("Errore P2P verso " + source.peer().id() + ": " + e.getMessage());
-            // Fase 6: Gestione del Fallimento (Fallback)
+            // Gestione del Fallimento (Fallback)
             System.out.println("Notifico l'Aggregatore del fallimento per tentare con un altro nodo...");
             sendToAggregator(Message.request(RequestType.DOWNLOAD_FAILED));
         }
