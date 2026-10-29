@@ -28,6 +28,7 @@ public class ThreadConfigurator {
         InputHandler inputHandler = new InputHandler(socket, dataHandler);
         inputHandler.setFirstResourcesLatch(firstResourcesLatch);
         inputHandler.setInitLatch(initLatch);
+        inputHandler.setServerAvailableLatch(serverAvailableLatch);
         setInputHandler(inputHandler);
         return new Thread(inputHandler);
     }

@@ -66,7 +66,9 @@ public class InputHandler implements Runnable {
             }
 
             boolean loop = true;
-            while (loop) {
+            System.out.print("> ");
+
+            while (loop && userInput.hasNextLine()) {
                 String request = userInput.nextLine();
                 String[] requestBody = request.split("\\s+", 3);
                 
@@ -83,16 +85,21 @@ public class InputHandler implements Runnable {
                         handleAdd(remote, requestBody);
                     }
                     case "quit" -> {
-                        Message quitMessage = Message.request(RequestType.QUIT);
-                        remote.println(quitMessage);
+                        handleQuit(remote);
                         loop = false;
                     }
                     case "download" -> {
                         handleDownload(remote, requestBody);
                     }
+                    case "" -> {
+                    }
                     default -> {
                         remote.println(request);
                     }
+                }
+
+                if (loop) {
+                    System.out.print("> ");
                 }
             }
             System.out.println("Sender closed.");
@@ -107,6 +114,11 @@ public class InputHandler implements Runnable {
             outputWithBody(RequestType.PEER_INITIALIZATION, new Registration(peerServerPort));
         remote.println(output);
     }
+
+    private void handleQuit(PrintWriter remote) {
+        Message quitMessage = Message.request(RequestType.QUIT);
+        remote.println(quitMessage.toJson());
+    } 
 
     private void handleFirstComm(PrintWriter remote) {
         Set<String> initialMeasurements = this.dataHandler.getLocalMeasurementsSet();
@@ -126,7 +138,7 @@ public class InputHandler implements Runnable {
         String requestType = requestBody[1];
         switch(requestType) {
             case "local" -> {
-                dataHandler.listLocalData();
+                System.out.println(dataHandler.listLocalData());
             }
             case "remote" -> {
                 Message request = Message.request(RequestType.LIST_DATA);
