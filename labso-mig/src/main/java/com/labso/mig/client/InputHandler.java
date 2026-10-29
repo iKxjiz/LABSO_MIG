@@ -66,7 +66,9 @@ public class InputHandler implements Runnable {
             }
 
             boolean loop = true;
-            while (loop) {
+            System.out.print("> ");
+
+            while (loop && userInput.hasNextLine()) {
                 String request = userInput.nextLine();
                 String[] requestBody = request.split("\\s+", 3);
                 
@@ -95,6 +97,10 @@ public class InputHandler implements Runnable {
                     default -> {
                         remote.println(request);
                     }
+                }
+
+                if (loop) {
+                    System.out.print("> ");
                 }
             }
             System.out.println("Sender closed.");
