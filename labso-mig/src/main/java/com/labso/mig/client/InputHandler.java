@@ -85,8 +85,7 @@ public class InputHandler implements Runnable {
                         handleAdd(remote, requestBody);
                     }
                     case "quit" -> {
-                        Message quitMessage = Message.request(RequestType.QUIT);
-                        remote.println(quitMessage);
+                        handleQuit(remote);
                         loop = false;
                     }
                     case "download" -> {
@@ -115,6 +114,11 @@ public class InputHandler implements Runnable {
             outputWithBody(RequestType.PEER_INITIALIZATION, new Registration(peerServerPort));
         remote.println(output);
     }
+
+    private void handleQuit(PrintWriter remote) {
+        Message quitMessage = Message.request(RequestType.QUIT);
+        remote.println(quitMessage.toJson());
+    } 
 
     private void handleFirstComm(PrintWriter remote) {
         Set<String> initialMeasurements = this.dataHandler.getLocalMeasurementsSet();
