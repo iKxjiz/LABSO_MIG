@@ -9,11 +9,11 @@ public class Message {
     /** Un solo Gson per tutti i messaggi, senza pretty printing: ogni messaggio sta su una riga */ 
     private static final Gson GSON = new Gson(); 
     /** Tipo della richiesta, lo stesso anche nella risposta */
-    private final RequestType requestType;
+    private RequestType requestType;
     /** Esito, solo nelle risposte */
-    private final Status status; 
+    private Status status; 
     /** Contenuto del messaggio già in JSON, null se non c'è */
-    private final JsonElement requestBody; 
+    private JsonElement requestBody; 
 
     /** Usato solo dai metodi qui sotto: converte il body in JSON se c'è */
     private Message(RequestType requestType, Status status, Object body){
