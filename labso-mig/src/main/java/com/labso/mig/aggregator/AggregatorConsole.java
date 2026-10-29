@@ -2,6 +2,7 @@ package com.labso.mig.aggregator;
 
 import java.io.IOException;
 import java.net.ServerSocket;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry; 
@@ -13,9 +14,13 @@ public class AggregatorConsole implements Runnable {
     private final ServerSocket serverSocket; 
     private final ResourceTable table; 
 
-    AggregatorConsole(ServerSocket serverSocket, ResourceTable table){
+    private final DownloadLog log;
+    private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
+
+    AggregatorConsole(ServerSocket serverSocket, ResourceTable table, DownloadLog log){
         this.serverSocket = serverSocket; 
         this.table = table; 
+        this.log = log;
     }
 
     // Legge i comandi da tastiera finché non arriva quit o la fine dell'input
@@ -28,6 +33,9 @@ public class AggregatorConsole implements Runnable {
             switch (command) {
                 case "listdata" -> {
                     printListData(); 
+                }
+                case "log" -> {
+                    printLog();
                 }
                 case "quit" -> {
                     quit(); 
@@ -54,6 +62,19 @@ public class AggregatorConsole implements Runnable {
             output.append(String.join(", ", e.getValue())).append("\n");  
         }
         System.out.print(output);
+    }
+
+    // Stampa del log formattato
+    private void printLog() {
+    StringBuilder output = new StringBuilder("Downloads:\n");
+        for (DownloadRecord r : log.list()) {
+            output.append(r.time().format(TIME_FORMATTER)).append(" ")
+                .append(r.resource()).append(" from: ")
+                .append(r.from()).append(" to: ")
+                .append(r.to()).append(" (")
+                .append(r.outcome()).append(")\n");
+        }
+        System.out.print(output.toString());
     }
 
     // Chiude il ServerSocket: l'accept del main si sblocca e l'aggregatore si ferma

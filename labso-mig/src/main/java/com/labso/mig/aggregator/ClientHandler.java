@@ -3,6 +3,7 @@ package com.labso.mig.aggregator;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.Socket;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
@@ -28,10 +29,14 @@ public class ClientHandler implements Runnable {
     private String peerId = null;
     private PeerAddress tokenPeer = null;
     private String tokenResource = null; 
+    private final DownloadLog log;
+    // Campo di sessione per tracciare l'ora della richiesta
+    private LocalTime tokenTime = null;
 
-    public ClientHandler(Socket socket, ResourceTable table){
+    public ClientHandler(Socket socket, ResourceTable table, DownloadLog log){
         this.socket = socket; 
         this.table = table; 
+        this.log = log;
     } 
 
     @Override 
@@ -113,6 +118,7 @@ public class ClientHandler implements Runnable {
             System.out.println("Connection error: " + e);
         } finally {
             if (tokenPeer != null){
+                log.add(new DownloadRecord(tokenTime, tokenResource, tokenPeer.id(), peerId, DownloadOutcome.INTERRUPTED));
                 table.releaseToken(tokenPeer.id());
             }
             if (peerId != null){
@@ -245,6 +251,9 @@ public class ClientHandler implements Runnable {
 
         table.removeEntry(failedPeer, resourceName); 
         table.releaseToken(failedPeer);
+
+        log.add(new DownloadRecord(tokenTime, tokenResource, tokenPeer.id(), peerId, DownloadOutcome.FAILED));
+
         tokenPeer = null; 
         tokenResource = null; 
 
@@ -259,6 +268,9 @@ public class ClientHandler implements Runnable {
             return;  
         }
         table.releaseToken(tokenPeer.id());
+
+        log.add(new DownloadRecord(tokenTime, tokenResource, tokenPeer.id(), peerId, DownloadOutcome.SUCCESS));
+
         tokenPeer = null; 
         tokenResource = null; 
         out.println(Message.response(type, Status.OK).toJson()); 
@@ -280,6 +292,8 @@ public class ClientHandler implements Runnable {
         }
         tokenPeer = source; 
         tokenResource = resourceName; 
+        tokenTime = LocalTime.now();
+
         out.println(Message.response(type, Status.OK, new DownloadSource(source)).toJson()); 
     }
 
