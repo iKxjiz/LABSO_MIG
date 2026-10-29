@@ -55,3 +55,6 @@ labso-mig/doc/build/
 ### Runtime del progetto ###
 run/
 
+# Rilevazioni peer
+data/client/*
+!data/client/.gitkeep

@@ -50,7 +50,7 @@ public class DataHandler{
     alla root del progetto
     */
     private static final Path MEASUREMENTS_DIR = 
-                    Paths.get("data","peer-measurements");
+                    Paths.get("data","client");
 
     private Path file;
     private Gson gson;
