@@ -56,4 +56,4 @@ labso-mig/doc/build/
 run/
 
 # Rilevazioni peer
-data/client/*
+data/client/
