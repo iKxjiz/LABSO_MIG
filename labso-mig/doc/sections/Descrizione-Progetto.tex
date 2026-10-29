@@ -301,8 +301,8 @@ stato hanno visibilità di package, quindi possono essere chiamati soltanto dall
 \texttt{ResourceTable}, all'interno dei suoi metodi sincronizzati. Ogni nodo è
 rappresentato da un unico oggetto \texttt{Peer}, creato al momento della
 registrazione e recuperato sempre tramite il suo identificativo: lo stesso oggetto
-compare nel registro e negli insiemi dei possessori, per cui basta aggiornarlo una
-volta perché il cambiamento valga ovunque.
+compare nell'elenco dei nodi registrati e negli insiemi dei possessori, per cui 
+basta aggiornarlo una volta perché il cambiamento valga ovunque.
 
 \paragraph{\texttt{PeerAddress}.} È un \texttt{record} immutabile con
 identificativo, indirizzo e porta di un nodo. La tabella lo restituisce al posto
@@ -328,12 +328,55 @@ download concluso, dalla sessione che possedeva il token.
 % DA FARE: verificare classi, metodi ed esiti quando il comando log è completato
 
 \paragraph{Classi condivise.} Il package \texttt{shared} contiene la classe
-\texttt{Message}, che rappresenta sia le richieste sia le risposte, le
+\texttt{Message}, che rappresenta sia le richieste sia le risposte, e le
 enumerazioni \texttt{RequestType} e \texttt{Status}, che elencano i tipi di
-richiesta e gli esiti possibili, e un \texttt{record} per ogni forma di contenuto
-dei messaggi (ad esempio \texttt{Registration}, \texttt{ResourceName},
-\texttt{DownloadSource}). \texttt{Message} converte i messaggi da e verso il formato
-JSON attraverso un'unica istanza della libreria Gson, condivisa da tutti i thread.
+richiesta e gli esiti possibili. \texttt{Message} converte i messaggi da e verso il
+formato JSON attraverso un'unica istanza della libreria Gson, condivisa da tutti i
+thread.
+
+Il contenuto dei messaggi è descritto dai \texttt{record} del sottopackage
+\texttt{shared.body}, uno per ogni forma di contenuto. Un \texttt{record} è una
+classe Java i cui campi sono fissati alla creazione e non possono più cambiare: il
+compilatore genera da solo il costruttore e i metodi per leggere i campi. Li
+abbiamo usati per due motivi. Il primo è che Gson usa i nomi dei campi come chiavi
+del JSON: il record \texttt{ResourceName}, con il campo \texttt{name}, diventa
+\texttt{\{"name":"R0"\}}. Il formato di ogni messaggio è quindi scritto una sola
+volta, in una classe usata sia dall'aggregatore sia dal nodo sensore, e un nome di
+campo sbagliato diventa un errore di compilazione invece di un messaggio che
+l'altro lato non riesce a leggere. Il secondo motivo è che, essendo immutabili, i
+record possono essere passati da un thread all'altro senza sincronizzazione.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{p{3.4cm}p{5.4cm}p{5.5cm}}
+\hline
+\textbf{Record} & \textbf{Contenuto} & \textbf{Usato in} \\
+\hline
+\texttt{Registration} & porta del server del nodo & richiesta
+\texttt{PEER\_INITIALIZATION} \\
+\texttt{AssignedId} & identificativo assegnato & risposta a
+\texttt{PEER\_INITIALIZATION} \\
+\texttt{ResourceNames} & insieme dei nomi delle rilevazioni & richiesta
+\texttt{ADD\_RESOURCES} \\
+\texttt{ResourceName} & nome di una rilevazione & richieste \texttt{ADD\_RESOURCE}
+e \texttt{DOWNLOAD\_REQUEST} \\
+\texttt{RemoteResources} & per ogni rilevazione, i nodi collegati che la
+possiedono & risposta a \texttt{LIST\_DATA} \\
+\texttt{PeerAddress} & identificativo, indirizzo e porta di un nodo & dentro
+\texttt{PeerList} e \texttt{DownloadSource} \\
+\texttt{PeerList} & elenco di \texttt{PeerAddress} & risposta a
+\texttt{LIST\_PEERS} \\
+\texttt{DownloadSource} & il \texttt{PeerAddress} del nodo da cui scaricare &
+risposte a \texttt{DOWNLOAD\_REQUEST} e \texttt{DOWNLOAD\_FAILED} \\
+\texttt{ErrorBody} & motivo dell'errore & ogni risposta \texttt{ERROR} \\
+\hline
+\end{tabular}
+\end{center}
+
+\texttt{PeerAddress} è usato anche all'interno dell'aggregatore: è il valore
+immutabile che la tabella restituisce quando deve comunicare un nodo fuori dai suoi
+metodi sincronizzati.
 
 \subsection{Gestione delle richieste nell'aggregatore}
 
