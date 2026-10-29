@@ -128,7 +128,7 @@ public class InputHandler implements Runnable {
         String requestType = requestBody[1];
         switch(requestType) {
             case "local" -> {
-                dataHandler.listLocalData();
+                System.out.println(dataHandler.listLocalData());
             }
             case "remote" -> {
                 Message request = Message.request(RequestType.LIST_DATA);
