@@ -57,4 +57,3 @@ run/
 
 # Rilevazioni peer
 data/client/*
-!data/client/.gitkeep
