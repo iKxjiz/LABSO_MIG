@@ -13,11 +13,27 @@ i seguenti requisiti:
     le dipendenze del progetto ed eseguire i profili preconfigurati.
 \end{itemize}
 
-% TO-DO
 \section{Compilazione}
+Per compilare il sistema, è necessario aprire un terminale o un prompt dei comandi, posizionarsi
+all'interno della directory radice del progetto (quella contenente il file \texttt{pom.xml}) ed 
+eseguire il comando:
+
+\begin{lstlisting}[language=bash]
+mvn clean compile
+\end{lstlisting}
+
+Eseguendo questo comando, Maven si occuperà automaticamente di:
+\begin{enumerate}
+    \item Scaricare le dipendenze necessarie dichiarate nel \texttt{pom.xml}.
+    \item Compilare tutti i file sorgente Java dell'aggregatore e dei nodi sensore presenti nella 
+    directory \texttt{src/main/java}.
+    \item Salvare i file \texttt{.class} generati all'interno della cartella di output
+    \texttt{target/classes}.
+\end{enumerate}
 
 % TO-DO
 \section{Avvio di aggregatore e nodi sensore}
+
 
 % TO-DO
 \section{Comandi ed esempi di output}
