@@ -49,12 +49,7 @@ public class AggregatorReceiver implements Runnable {
                 
                 switch (responseMessage.getRequestType()) {
                     case null -> {
-                        if (responseMessage.getStatus() == Status.ERROR) {
-                            String errorMsg = responseMessage.getBody(ErrorBody.class).message();
-                            System.err.println(errorMsg);
-                        } else {
-                            System.err.println("Received message with unknown or missing request type");
-                        }
+                        handleError(responseMessage);
                     }
                     case PEER_INITIALIZATION -> {
                         handlePeerInitialization(responseMessage);
@@ -95,6 +90,15 @@ public class AggregatorReceiver implements Runnable {
         } finally {
             this.sender.interrupt();
             System.out.println("Receiver closed.");
+        }
+    }
+
+    private void handleError(Message responseMessage) {
+        if (responseMessage.getStatus() == Status.ERROR) {
+            String errorMsg = responseMessage.getBody(ErrorBody.class).message();
+            System.err.println(errorMsg);
+        } else {
+            System.err.println("Received message with unknown or missing request type");
         }
     }
 
