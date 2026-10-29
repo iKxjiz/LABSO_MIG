@@ -17,22 +17,22 @@ import com.google.gson.GsonBuilder;
 public class DataHandler{
 
     private static class LocalMeasurements {
-        private final LinkedHashMap<String, String> MEASUREMENTS;
+        private LinkedHashMap<String, String> measurements;
 
         public LocalMeasurements(LinkedHashMap<String, String> data) {
-            this.MEASUREMENTS = data;
+            this.measurements = data;
         }
 
         public Set<String> getKeys() {
-            return MEASUREMENTS.keySet();
+            return measurements.keySet();
         }
 
         public void put(String key, String value) {
-            this.MEASUREMENTS.put(key, value);
+            this.measurements.put(key, value);
         }
 
         public String get(String key) {
-           return this.MEASUREMENTS.get(key);
+           return this.measurements.get(key);
         }
 
         @Override 
