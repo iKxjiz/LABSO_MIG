@@ -15,7 +15,6 @@ import com.labso.mig.shared.body.AssignedId;
 import com.labso.mig.shared.body.DownloadSource;
 import com.labso.mig.shared.body.ErrorBody;
 import com.labso.mig.shared.body.RemoteResources;
-import com.labso.mig.shared.body.ResourceName;
 
 public class AggregatorReceiver implements Runnable {
 
@@ -49,6 +48,14 @@ public class AggregatorReceiver implements Runnable {
                 Message responseMessage = Message.fromJson(response);
                 
                 switch (responseMessage.getRequestType()) {
+                    case null -> {
+                        if (responseMessage.getStatus() == Status.ERROR) {
+                            String errorMsg = responseMessage.getBody(ErrorBody.class).message();
+                            System.err.println(errorMsg);
+                        } else {
+                            System.err.println("Received message with unknown or missing request type");
+                        }
+                    }
                     case PEER_INITIALIZATION -> {
                         handlePeerInitialization(responseMessage);
                     }
@@ -78,7 +85,7 @@ public class AggregatorReceiver implements Runnable {
                             running = false;
                         }
                     }
-                    default -> {   
+                    default -> {
                     }
                 }
             }

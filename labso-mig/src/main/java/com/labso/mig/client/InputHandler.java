@@ -90,6 +90,8 @@ public class InputHandler implements Runnable {
                     case "download" -> {
                         handleDownload(remote, requestBody);
                     }
+                    case "" -> {
+                    }
                     default -> {
                         remote.println(request);
                     }
