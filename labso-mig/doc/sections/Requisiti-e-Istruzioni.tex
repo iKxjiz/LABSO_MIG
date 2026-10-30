@@ -2,14 +2,68 @@
 \chapter{Requisiti e istruzioni passo-passo}
 % ===========================================
 
-% TO-DO
 \section{Requisiti}
+Per poter compilare ed eseguire il sistema distribuito, l'ambiente di lavoro deve soddisfare 
+i seguenti requisiti:
 
-% TO-DO
+\begin{itemize}
+    \item \textbf{Java Development Kit (JDK) 25}: ultima versione LTS disponibile alla data 
+    di scrittura.
+    \item \textbf{Apache Maven}: necessario per automatizzare il processo di build, risolvere
+    le dipendenze del progetto ed eseguire i profili preconfigurati.
+\end{itemize}
+
 \section{Compilazione}
+Per compilare il sistema, è necessario aprire un terminale o un prompt dei comandi, posizionarsi
+all'interno della directory radice del progetto (quella contenente il file \texttt{pom.xml}) ed 
+eseguire il comando:
 
-% TO-DO
+\begin{lstlisting}[language=bash]
+mvn clean compile
+\end{lstlisting}
+
+Eseguendo questo comando, Maven si occuperà automaticamente di:
+\begin{enumerate}
+    \item Scaricare le dipendenze necessarie dichiarate nel \texttt{pom.xml}.
+    \item Compilare tutti i file sorgente Java dell'aggregatore e dei nodi sensore presenti nella 
+    directory \texttt{src/main/java}.
+    \item Salvare i file \texttt{.class} generati all'interno della cartella di output
+    \texttt{target/classes}.
+\end{enumerate}
+
 \section{Avvio di aggregatore e nodi sensore}
+Per avviare correttamente il sistema, è necessario eseguire prima l'aggregatore e successivamente
+uno o più nodi sensore. L'esecuzione è semplificata tramite i profili Maven preconfigurati.
+
+\subsection{Avvio dell'Aggregatore}
+Aprire un terminale, posizionarsi nella root del progetto e avviare l'aggregatore con il comando
+seguente. Di default, l'aggregatore si metterà in ascolto sulla porta \texttt{8080}:
+
+\begin{lstlisting}[language=bash]
+mvn exec:java -Paggregator
+\end{lstlisting}
+
+Se si desidera specificare una porta diversa, è possibile sovrascrivere gli argomenti di default
+nel seguente modo:
+
+\begin{lstlisting}[language=bash]
+mvn exec:java -Paggregator -Dexec.args="<porta>"
+\end{lstlisting}
+
+\subsection{Avvio del Nodo Sensore (Client)}
+Aprire un nuovo terminale per ciascun nodo sensore che si intende avviare. Di default, il nodo 
+tenterà di connettersi all'aggregatore situato su \texttt{localhost} alla porta \texttt{8080}:
+
+\begin{lstlisting}[language=bash]
+mvn exec:java -Pclient
+\end{lstlisting}
+
+Se l'aggregatore è in esecuzione su un host o una porta differenti, è necessario specificarli 
+passando i nuovi argomenti:
+
+\begin{lstlisting}[language=bash]
+mvn exec:java -Pclient -Dexec.args="<ip> <porta>"
+\end{lstlisting}
 
 % TO-DO
 \section{Comandi ed esempi di output}

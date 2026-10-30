@@ -19,14 +19,23 @@ public class Client {
             ThreadConfigurator threadConfigurator = new ThreadConfigurator(socket);
             
             Thread inputHandler = threadConfigurator.getInputHandler();
+            //l'ordine non è casuale, deve esistere l'inputhandler per poterli configurare
+            Thread peerServer = threadConfigurator.getPeerServer();
             Thread aggregatorReceiver = threadConfigurator.getAggregatorReceiver(inputHandler);
 
             inputHandler.start();
+            peerServer.start();
             aggregatorReceiver.start();
 
             try {
                 inputHandler.join();
                 aggregatorReceiver.join();
+                
+                // Forza l'arresto del server P2P chiudendo il suo socket in ascolto
+                threadConfigurator.stopPeerServer();
+                peerServer.interrupt();
+                peerServer.join();
+
                 socket.close();
                 System.out.println("Socket closed.");
             } catch (InterruptedException e) {

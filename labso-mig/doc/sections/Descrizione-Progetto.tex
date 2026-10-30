@@ -378,7 +378,7 @@ risposte a \texttt{DOWNLOAD\_REQUEST} e \texttt{DOWNLOAD\_FAILED} \\
 immutabile che la tabella restituisce quando deve comunicare un nodo fuori dai suoi
 metodi sincronizzati.
 
-\subsection{Gestione delle richieste nell'aggregatore}
+\subsubsection{Gestione delle richieste nell'aggregatore}
 
 Questa sottosezione descrive che cosa accade nell'aggregatore quando arriva ciascun
 tipo di richiesta. Alcune regole valgono per tutte le richieste e sono verificate in
@@ -455,9 +455,112 @@ download.
 
 % INSERIRE IMMAGINE: schema delle classi del nodo sensore (stesso stile di
 % aggregatore-classi), quando Ivan e Gabriele finiscono il codice
-% DA FARE: manca la descrizione delle classi del nodo sensore (Client,
-% ThreadConfigurator, InputHandler, AggregatorReceiver, DataHandler, PeerServer,
-% PeerRequestHandler) e di come gestiscono i comandi; la scrivono Ivan e Gabriele
+% \slideimg[0.85\textwidth]{nodo-classi}{<nome immagine quando pronta>}
+
+% N.B. BISOGNA INSERIRE IL CICLO DI GRACEFUL EXIT NELLE VARIE CLASSI
+
+Il nodo sensore è contenuto nel package \texttt{com.labso.mig.client}. La comunicazione
+persistente con l'aggregatore è suddivisa su due thread distinti che condividono lo
+stesso socket: \texttt{InputHandler} si occupa dell'invio delle richieste e della
+lettura dei comandi da console, mentre \texttt{AggregatorReceiver} resta in ascolto
+delle risposte provenienti dall'aggregatore. Lo stato locale del nodo è gestito e
+sincronizzato attraverso \texttt{DataHandler}. La gestione delle richieste di download
+da parte degli altri peer è invece demandata a \texttt{PeerServer} e 
+\texttt{PeerRequestHandler}.
+
+\paragraph{\texttt{Client}.} Contiene il metodo \texttt{main}, eseguito nel thread
+principale del nodo. Verifica che siano stati passati l'indirizzo e la porta
+dell'aggregatore come argomenti da riga di comando e apre il \texttt{Socket} verso
+di esso. Istanzia quindi \texttt{ThreadConfigurator} per preparare e avviare i
+quattro thread principali del client (\texttt{InputHandler}, \texttt{PeerServer},
+\texttt{AggregatorReceiver} e \texttt{PeerRequestHandler}), rimanendo in attesa
+della loro terminazione tramite \texttt{join()} prima di chiudere il socket e
+terminare il programma.
+
+\paragraph{\texttt{ThreadConfigurator}.} Svolge il ruolo di classe di configurazione
+e coordinamento iniziale per i componenti del nodo. Ha il compito di cablare i
+riferimenti condivisi tra i thread, in particolare il \texttt{Socket} verso
+l'aggregatore, l'istanza di \texttt{DataHandler} e tre barriere di sincronizzazione
+di tipo \texttt{CountDownLatch} inizializzate a 1: \texttt{serverAvailableLatch},
+\texttt{initLatch} e \texttt{firstResourcesLatch}. Queste barriere garantiscono che
+l'avvio avvenga nel corretto ordine temporale, assicurando che il server 
+peer-to-peer sia pronto prima di registrarne la porta sull'aggregatore, e che la 
+registrazione si concluda prima di inviare le rilevazioni locali.
+
+\paragraph{\texttt{InputHandler}.} Implementa \texttt{Runnable} e gestisce il canale
+in uscita verso l'aggregatore e l'interazione con l'utente tramite console.
+All'avvio del metodo \texttt{run}, prima di leggere dall'input standard, esegue il
+protocollo di avvio coordinandosi tramite le barriere:
+\begin{enumerate}
+\item attende su \texttt{serverAvailableLatch} che \texttt{PeerServer} sia pronto e
+      abbia comunicato la propria porta di ascolto;
+\item invia la richiesta di registrazione (\texttt{PEER\_INITIALIZATION}) contenente
+      la porta assegnata e si mette in attesa su \texttt{initLatch};
+\item una volta sbloccato (quando \texttt{AggregatorReceiver} ha ottenuto l'ID e
+      inizializzato il \texttt{DataHandler}), invia il messaggio \texttt{ADD\_RESOURCES}
+      con le rilevazioni già presenti su disco e attende su \texttt{firstResourcesLatch}.
+\end{enumerate}
+Conclusa l'inizializzazione, entra nel ciclo di lettura dei comandi da
+\texttt{System.in}, suddividendo l'input e delegando l'esecuzione ai metodi
+specifici (\texttt{handleListdata}, \texttt{handleAdd}, \texttt{handleDownload},
+\texttt{quit}).
+
+\paragraph{\texttt{AggregatorReceiver}.} Implementa \texttt{Runnable} e gestisce il
+canale in ingresso dal socket dell'aggregatore. Legge in un ciclo continuo le righe
+JSON ricevute, le deserializza in oggetti \texttt{Message} e le smista in base al
+\texttt{RequestType}:
+\begin{itemize}
+\item per \texttt{PEER\_INITIALIZATION}, se l'esito è \texttt{OK}, estrae
+      l'identificativo assegnato, invoca \texttt{dataHandler.initialize(peerId)} per
+      caricare il file locale del nodo e decrementa \texttt{initLatch};
+\item per \texttt{ADD\_RESOURCES}, alla conferma dell'aggregatore decrementa
+      \texttt{firstResourcesLatch}, permettendo l'avvio della console interattiva;
+\item per \texttt{ADD\_RESOURCE} e \texttt{LIST\_DATA}, formatta e stampa a video
+      l'esito dell'operazione o la mappa delle rilevazioni remote.
+\end{itemize}
+
+\paragraph{\texttt{DataHandler}.} Gestisce le rilevazioni possedute localmente dal
+nodo, mantenendole sia in memoria sia su file JSON nella directory
+\texttt{data/peer-measurements}. I dati in memoria sono incapsulati nella classe
+interna \texttt{LocalMeasurements}, che utilizza una \texttt{LinkedHashMap<String, String>}
+per associare al nome di ogni rilevazione il relativo contenuto preservando
+l'ordine di inserimento. La mutua esclusione è regolata da un \texttt{ReentrantReadWriteLock}:
+\begin{itemize}
+\item le operazioni di sola lettura acquisiscono il \texttt{readLock}, consentendo
+      a più thread lettori di operare in parallelo;
+\item le operazioni di modifica e persistenza (\texttt{addMeasurement} e \texttt{save})
+      acquisiscono il \texttt{writeLock} in modo esclusivo; essendo rientrante, il
+      lock evita deadlock quando una operazione in scrittura ne chiama un'altra.
+\end{itemize}
+Durante l'inizializzazione (\texttt{initialize}), la classe valida l'identificativo
+tramite il metodo \texttt{fileChecker} (prevenendo \emph{path traversal}) e crea o
+carica il file \texttt{PEER\_X.json} associato al nodo.
+
+% \paragraph{\texttt{PeerServer} e \texttt{PeerRequestHandler}.}
+% DA FARE: completare la documentazione quando queste classi saranno implementate.
+% Al momento PeerServer e PeerRequestHandler implementano Runnable ma sono strutture
+% vuote in attesa della definizione del server locale e del protocollo di 
+% trasferimento P2P.
+
+\subsubsection{Gestione dei comandi nel nodo sensore}
+
+Una volta completata la fase di avvio, \texttt{InputHandler} accetta i comandi
+inseriti dall'utente da console:
+\begin{itemize}
+\item \textbf{\texttt{listdata <local|remote>}}: se l'argomento è \texttt{local},
+      interroga direttamente il \texttt{DataHandler} tramite \texttt{listLocalData};
+      se è \texttt{remote}, invia all'aggregatore una richiesta di tipo
+      \texttt{LIST\_DATA}, la cui risposta verrà stampata e formattata da
+      \texttt{AggregatorReceiver}.
+\item \textbf{\texttt{add <nome> <contenuto>}}: divide la riga di comando in tre
+      parti, salva subito la coppia nel \texttt{DataHandler} aggiornando il file JSON
+      locale e invia all'aggregatore una richiesta \texttt{ADD\_RESOURCE} contenente
+      soltanto il nome.
+% \item \textbf{\texttt{download <nome>}}:
+%       DA FARE: dettagliare il flusso lato client quando handleDownload è completato.
+\item \textbf{\texttt{quit}}: invia la richiesta di disconnessione all'aggregatore
+      ed esce dal ciclo di lettura della console, portando alla chiusura del nodo.
+\end{itemize}
 
 \section{Suddivisione del lavoro tra i membri del gruppo}
 
