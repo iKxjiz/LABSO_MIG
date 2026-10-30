@@ -13,6 +13,8 @@ public class ThreadConfigurator {
 
     private InputHandler localInputHandler;
 
+    private PeerServer peerServerInstance;
+
     public ThreadConfigurator(Socket socket) {
         this.socket = socket;
         this.dataHandler = new DataHandler();
@@ -26,6 +28,7 @@ public class ThreadConfigurator {
         InputHandler inputHandler = new InputHandler(socket, dataHandler);
         inputHandler.setFirstResourcesLatch(firstResourcesLatch);
         inputHandler.setInitLatch(initLatch);
+        inputHandler.setServerAvailableLatch(serverAvailableLatch);
         setInputHandler(inputHandler);
         return new Thread(inputHandler);
     }
@@ -39,14 +42,14 @@ public class ThreadConfigurator {
     }
 
     public Thread getPeerServer() {
-        PeerServer peerServer = 
-            new PeerServer(serverAvailableLatch, localInputHandler);
-        return new Thread(peerServer);
+        this.peerServerInstance = new PeerServer(dataHandler, serverAvailableLatch, localInputHandler);
+        return new Thread(this.peerServerInstance);
     }
 
-    public Thread getPeerRequestHandler() {
-        PeerRequestHandler peerRequestHandler = new PeerRequestHandler();
-        return new Thread(peerRequestHandler);
+    public void stopPeerServer() {
+        if (this.peerServerInstance != null) {
+            this.peerServerInstance.stopServer();
+        }
     }
 
     //---- ---- ----

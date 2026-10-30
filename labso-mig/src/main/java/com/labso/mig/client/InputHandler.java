@@ -66,7 +66,9 @@ public class InputHandler implements Runnable {
             }
 
             boolean loop = true;
-            while (loop) {
+            System.out.print("> ");
+
+            while (loop && userInput.hasNextLine()) {
                 String request = userInput.nextLine();
                 String[] requestBody = request.split("\\s+", 3);
                 
@@ -79,20 +81,28 @@ public class InputHandler implements Runnable {
                     case "listdata" -> {
                         handleListdata(remote, requestBody);
                     }
+                    case "listpeers" -> {
+                        handleListPeers(remote);
+                    }
                     case "add" -> {
                         handleAdd(remote, requestBody);
                     }
                     case "quit" -> {
-                        //TODO probabilmente migliorare
-                        remote.println(request);
+                        handleQuit(remote);
                         loop = false;
                     }
                     case "download" -> {
                         handleDownload(remote, requestBody);
                     }
+                    case "" -> {
+                    }
                     default -> {
                         remote.println(request);
                     }
+                }
+
+                if (loop) {
+                    System.out.print("> ");
                 }
             }
             System.out.println("Sender closed.");
@@ -107,6 +117,11 @@ public class InputHandler implements Runnable {
             outputWithBody(RequestType.PEER_INITIALIZATION, new Registration(peerServerPort));
         remote.println(output);
     }
+
+    private void handleQuit(PrintWriter remote) {
+        Message quitMessage = Message.request(RequestType.QUIT);
+        remote.println(quitMessage.toJson());
+    } 
 
     private void handleFirstComm(PrintWriter remote) {
         Set<String> initialMeasurements = this.dataHandler.getLocalMeasurementsSet();
@@ -126,7 +141,7 @@ public class InputHandler implements Runnable {
         String requestType = requestBody[1];
         switch(requestType) {
             case "local" -> {
-                dataHandler.listLocalData();
+                System.out.println(dataHandler.listLocalData());
             }
             case "remote" -> {
                 Message request = Message.request(RequestType.LIST_DATA);
@@ -136,6 +151,11 @@ public class InputHandler implements Runnable {
                 System.out.println(USAGE_ERROR_MSG);
             }
         }
+    }
+
+    private void handleListPeers(PrintWriter remote) {
+        Message request = Message.request(RequestType.LIST_PEERS);
+        remote.println(request.toJson());
     }
 
     private void handleAdd(PrintWriter remote, String[] requestBody) throws IOException {
@@ -154,9 +174,27 @@ public class InputHandler implements Runnable {
         remote.println(output);
     }
 
-    //TODO implementare
-    private void handleDownload(PrintWriter remote, String[] requestBody) throws IOException {
+    private void handleDownload(PrintWriter remote, String[] requestBody) throws IOException {        
+        if (requestBody.length < 2) {
+            System.out.println("Incorrect command usage. \nUsage: download <resource name>");
+            return;
+        }
         
+        String resourceName = requestBody[1];
+        
+        // Ottimizzazione: se il nodo ha già la risorsa, evitiamo traffico di rete inutile
+        if (dataHandler.getLocalMeasurementsSet().contains(resourceName)) {
+            System.out.println("Risorsa già presente localmente.");
+            return;
+        }
+
+        // Traccia la risorsa in attesa di download
+        dataHandler.setPendingDownload(resourceName);
+        
+        // Inoltra la richiesta di download (e del token) all'Aggregatore
+        String output = outputWithBody(RequestType.DOWNLOAD_REQUEST, new ResourceName(resourceName));
+        remote.println(output);
+        System.out.println("Richiesta inviata all'Aggregatore, in attesa del token...");
     }
 
 
