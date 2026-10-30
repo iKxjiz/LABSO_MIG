@@ -3,19 +3,26 @@
 % ===========================================
 
 \section{Requisiti}
-Per poter compilare ed eseguire il sistema distribuito, l'ambiente di lavoro deve soddisfare 
+Per poter compilare ed eseguire il sistema distribuito, l'ambiente di lavoro deve soddisfare
 i seguenti requisiti:
 
 \begin{itemize}
-    \item \textbf{Java Development Kit (JDK) 25}: ultima versione LTS disponibile alla data 
+    \item \textbf{Java Development Kit (JDK) 25}: ultima versione LTS disponibile alla data
     di scrittura.
     \item \textbf{Apache Maven}: necessario per automatizzare il processo di build, risolvere
-    le dipendenze del progetto ed eseguire i profili preconfigurati.
+    le dipendenze del progetto ed eseguire i profili preconfigurati. Maven scarica
+    automaticamente l'unica libreria esterna, \textbf{Gson} (versione 2.14.0), indicata
+    nel \texttt{pom.xml};
 \end{itemize}
+
+La traccia indica ``Java SE 26'' come ultima versione LTS. Java 26, però, non è una
+versione LTS: l'ultima versione con supporto a lungo termine è Java 25. Abbiamo
+quindi adottato Java 25 per tutto il gruppo, fissandola nel \texttt{pom.xml}.
+% DA FARE: sistemi operativi su cui è stato provato il progetto
 
 \section{Compilazione}
 Per compilare il sistema, è necessario aprire un terminale o un prompt dei comandi, posizionarsi
-all'interno della directory radice del progetto (quella contenente il file \texttt{pom.xml}) ed 
+all'interno della directory radice del progetto (quella contenente il file \texttt{pom.xml}) ed
 eseguire il comando:
 
 \begin{lstlisting}[language=bash]
@@ -25,7 +32,7 @@ mvn clean compile
 Eseguendo questo comando, Maven si occuperà automaticamente di:
 \begin{enumerate}
     \item Scaricare le dipendenze necessarie dichiarate nel \texttt{pom.xml}.
-    \item Compilare tutti i file sorgente Java dell'aggregatore e dei nodi sensore presenti nella 
+    \item Compilare tutti i file sorgente Java dell'aggregatore e dei nodi sensore presenti nella
     directory \texttt{src/main/java}.
     \item Salvare i file \texttt{.class} generati all'interno della cartella di output
     \texttt{target/classes}.
@@ -50,20 +57,91 @@ nel seguente modo:
 mvn exec:java -Paggregator -Dexec.args="<porta>"
 \end{lstlisting}
 
+Se l'avvio riesce, l'aggregatore stampa la porta e il prompt della console:
+\begin{lstlisting}
+Listening on port: 8080
+>
+\end{lstlisting}
+In caso di errore stampa uno dei seguenti messaggi e termina:
+\begin{lstlisting}
+Usage: java Aggregator <port>      (nessun parametro, o più di uno)
+Invalid port: abc                  (parametro non numerico)
+Port out of range: 70000           (porta fuori dall'intervallo valido)
+Port 8080 already in use           (porta già occupata)
+\end{lstlisting}
+Quando un nodo si collega o si disconnette, la console dell'aggregatore ne riporta
+l'indirizzo:
+\begin{lstlisting}
+/127.0.0.1 connected
+/127.0.0.1 disconnected
+\end{lstlisting}
+
 \subsection{Avvio del Nodo Sensore (Client)}
-Aprire un nuovo terminale per ciascun nodo sensore che si intende avviare. Di default, il nodo 
+Aprire un nuovo terminale per ciascun nodo sensore che si intende avviare. Di default, il nodo
 tenterà di connettersi all'aggregatore situato su \texttt{localhost} alla porta \texttt{8080}:
 
 \begin{lstlisting}[language=bash]
 mvn exec:java -Pclient
 \end{lstlisting}
 
-Se l'aggregatore è in esecuzione su un host o una porta differenti, è necessario specificarli 
+Se l'aggregatore è in esecuzione su un host o una porta differenti, è necessario specificarli
 passando i nuovi argomenti:
 
 \begin{lstlisting}[language=bash]
 mvn exec:java -Pclient -Dexec.args="<ip> <porta>"
 \end{lstlisting}
 
-% TO-DO
+% DA FARE: messaggio di errore se l'aggregatore non è raggiungibile, dove si
+% trovano le rilevazioni pre-allocate (Ivan)
+
+\subsection{Note per l'esecuzione su una sola macchina}
+
+Aggregatore e nodi sensore possono essere eseguiti sulla stessa macchina, in
+terminali diversi. In questo caso conviene indicare all'avvio del nodo l'indirizzo
+\texttt{127.0.0.1} invece di \texttt{localhost}, ad esempio
+\texttt{-Dexec.args="127.0.0.1 8080"}: con \texttt{localhost} la connessione può
+avvenire in IPv6, e l'aggregatore registra il nodo con l'indirizzo
+\texttt{0:0:0:0:0:0:0:1}, meno leggibile negli elenchi.
+% DA FARE: ordine di avvio dei nodi e corrispondenza tra identificativo e
+% archivio delle rilevazioni (a progetto finito, con Ivan)
+
 \section{Comandi ed esempi di output}
+
+\subsection{Comandi dell'aggregatore}
+
+\paragraph{\texttt{listdata}.} Elenca le rilevazioni disponibili sulla rete, cioè
+quelle che hanno almeno un possessore collegato, ordinate per nome e con i nodi
+che le possiedono:
+\begin{lstlisting}
+> listdata
+Resources:
+- R0: PEER_1, PEER_3
+- R1: PEER_1
+- R2: PEER_2
+\end{lstlisting}
+Se sulla rete non ci sono rilevazioni disponibili viene stampata soltanto la riga
+\texttt{Resources:}.
+
+\paragraph{\texttt{log}.} Elenca i download conclusi, con ora, rilevazione, nodo
+sorgente, nodo destinatario ed esito.
+% DA FARE: esempio di output quando il comando log è completato
+
+\paragraph{\texttt{quit}.} Arresta l'aggregatore: le connessioni dei nodi collegati
+vengono chiuse e il processo termina.
+\begin{lstlisting}
+> quit
+Aggregator stopped
+\end{lstlisting}
+
+Un comando non riconosciuto viene segnalato senza interrompere la console:
+\begin{lstlisting}
+> foo
+Unknown command: foo
+\end{lstlisting}
+
+\subsection{Comandi del nodo sensore}
+
+% DA FARE: listdata local, listdata remote, listpeers, add, download, quit con
+% esempi di output (Ivan e Gabriele). Per listpeers spiegare che è la funzionalità
+% "lista degli altri nodi sensore attivi" richiesta dalla traccia, che non ha un
+% comando tra quelli elencati
