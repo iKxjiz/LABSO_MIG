@@ -14,6 +14,8 @@ import com.labso.mig.shared.Status;
 import com.labso.mig.shared.body.AssignedId;
 import com.labso.mig.shared.body.DownloadSource;
 import com.labso.mig.shared.body.ErrorBody;
+import com.labso.mig.shared.body.PeerAddress;
+import com.labso.mig.shared.body.PeerList;
 import com.labso.mig.shared.body.RemoteResources;
 
 public class AggregatorReceiver implements Runnable {
@@ -62,6 +64,9 @@ public class AggregatorReceiver implements Runnable {
                     }
                     case LIST_DATA -> {
                         handleListData(responseMessage);
+                    }
+                    case LIST_PEERS -> {
+                        handleListPeersResponse(responseMessage);
                     }
                     case DOWNLOAD_REQUEST -> {
                         handleDownloadRequestResponse(responseMessage);
@@ -161,6 +166,28 @@ public class AggregatorReceiver implements Runnable {
             }
 
             System.out.println(output.toString());
+        }
+    }
+
+    private void handleListPeersResponse(Message responseMessage) {
+        if (responseMessage.getStatus() == Status.OK) {
+            PeerList peerListBody = responseMessage.getBody(PeerList.class);
+            List<PeerAddress> peers = peerListBody.peers();
+            
+            if (peers.isEmpty()) {
+                System.out.println("Nessun altro peer connesso alla rete.");
+            } else {
+                StringBuilder output = new StringBuilder("Peer connessi:\n");
+                for (PeerAddress peer : peers) {
+                    output.append("- ").append(peer.id())
+                        .append(" (IP: ").append(peer.ip())
+                        .append(", Porta: ").append(peer.port()).append(")\n");
+                }
+                System.out.print(output.toString());
+            }
+        } else {
+            String errorMsg = responseMessage.getBody(ErrorBody.class).message();
+            System.err.println("Errore durante la richiesta dei peer: " + errorMsg);
         }
     }
 
