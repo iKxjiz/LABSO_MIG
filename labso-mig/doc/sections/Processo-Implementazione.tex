@@ -63,8 +63,9 @@ dipende (``creala'') devono essere eseguiti come un'unica operazione indivisibil
 
 La tabella è realizzata come un monitor: tutti i metodi pubblici della
 \texttt{ResourceTable} sono \texttt{synchronized}, quindi un solo thread alla volta
-può eseguirne uno, mentre gli altri attendono che il lock venga rilasciato. L'aggiornamento 
-e utilizzo della tabella avvengano quindi in modo mutuamente esclusivo.
+può eseguirne uno, mentre gli altri attendono che il lock venga rilasciato.
+L'aggiornamento e l'utilizzo della tabella avvengono quindi in modo mutuamente
+esclusivo, come richiesto dalla traccia.
 
 \paragraph{Lock esclusivo o lettori-scrittori.} Un lock lettori-scrittori
 (\texttt{ReadWriteLock}) avrebbe permesso più letture contemporanee. Questa scelta è stata
@@ -145,9 +146,9 @@ solo con dati immutabili}.
 
 \subsubsection{Il token di accesso: attesa con \texttt{wait} e \texttt{notifyAll}}
 
-Perchè un nodo sensore serva una richiesta per volta, e le altre richieste 
+Perché un nodo sensore serva una richiesta per volta, e le altre richieste 
 rivolte allo stesso nodo restino in attesa invece di terminare con un
-errore, il comando \texttt{download} deve richiere e poi rilasciare un ``token di
+errore, il comando \texttt{download} deve richiedere e poi rilasciare un ``token di
 accesso''. Lo abbiamo interpretato come un token per ogni nodo, gestito 
 dall'aggregatore: chi ottiene il token di un nodo è l'unico che
 può scaricare da quel nodo finché non lo rilascia. Con il token nell'aggregatore 
@@ -247,7 +248,7 @@ provocasse un'eccezione a metà del ciclo, il lock verrebbe rilasciato e le
 rilevazioni già aggiunte resterebbero nella tabella. Per questo la sessione
 controlla tutti i nomi \emph{prima} di chiamare la tabella, e la tabella riceve
 soltanto elenchi già validi. Abbiamo scartato l'alternativa di inviare un messaggio
-per ogni rilevazione perchè non garantisce che le rilevazioni compaiano tutte insieme.
+per ogni rilevazione perché non garantisce che le rilevazioni compaiano tutte insieme.
 
 \subsubsection{Il registro dei download}
 
@@ -266,8 +267,9 @@ verificarsi un deadlock.
 
 Il thread principale è bloccato nella chiamata \texttt{accept()} in attesa di nuove
 connessioni, quindi non può leggere i comandi dell'utente. Per questo la console è
-un thread separato secondo cui la sessione interattiva non deve interrompere il 
-funzionamento in rete. Anche gli altri thread stampano sull'output standard, ad 
+un thread separato, come richiede anche la traccia, secondo cui la sessione
+interattiva non deve interrompere il funzionamento in rete. 
+Anche gli altri thread stampano sull'output standard, ad 
 esempio quando un nodo si collega o si disconnette: una singola stampa è atomica, 
 ma tra due righe di un elenco potrebbe inserirsi la stampa di un altro thread. 
 Per questo la console costruisce l'intero output di un comando in uno 
