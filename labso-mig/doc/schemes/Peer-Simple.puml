@@ -1,0 +1,75 @@
+@startuml client-blocchi
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+hide circle
+hide stereotype
+skinparam roundCorner 15
+skinparam dpi 300
+skinparam defaultFontSize 12
+skinparam ArrowColor #000000EF
+skinparam ArrowFontColor #444444
+skinparam ArrowFontSize 11
+skinparam nodesep 50
+skinparam ranksep 60
+skinparam packageStyle rectangle
+skinparam packageTitleAlignment left
+skinparam package {
+  BorderColor #4A7DB5
+  FontColor #4A7DB5
+}
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #8A8A8A
+}
+skinparam class<<thread>> {
+  BackgroundColor #EAF3FC
+  BorderColor #4A7DB5
+}
+skinparam class<<risorsa>> {
+  BackgroundColor #FDF0E1
+  BorderColor #C46A12
+  BorderThickness 2
+}
+skinparam class<<esterno>> {
+  BackgroundColor #F5F5F5
+  BorderColor #AAAAAA
+}
+
+class "Aggregatore" as agg <<esterno>>
+class "Altri Nodi Peer" as altri <<esterno>>
+
+package "Nodo Client" {
+  class "Console e Invio" as in <<thread>> {
+    lettura comandi (InputHandler)
+    invio richieste all'Aggregatore
+  }
+  class "Ricevitore Aggregatore" as recv <<thread>> {
+    ascolta risposte (AggregatorReceiver)
+    esegue il download P2P diretto
+  }
+  class "Server P2P" as p2p <<thread>> {
+    ascolta su porta effimera (PeerServer)
+    invia dati richiesti dai peer
+  }
+  class "Gestore Dati" as data <<risorsa>> {
+    mappa misurazioni e file JSON
+    monitor thread-safe con RWLock
+    (DataHandler)
+  }
+}
+
+in -up-> agg : invia comandi
+agg -down-> recv : risposte e token
+
+recv -up-> altri : richiede risorsa
+altri -down-> p2p : si collegano
+
+in -down-> data : legge/scrive
+recv -down-> data : salva i download
+p2p -down-> data : legge per inviare
+
+in -[hidden]right- recv
+recv -[hidden]right- p2p
+
+@enduml

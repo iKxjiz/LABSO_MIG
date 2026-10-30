@@ -151,8 +151,8 @@ Anche il nodo sensore è organizzato in più thread, poiché deve contemporaneam
 accettare i comandi dell'utente, comunicare con l'aggregatore e servire le richieste
 degli altri nodi.
 
-% INSERIRE IMMAGINE: schema a blocchi del nodo sensore (stesso stile di
-% aggregatore-blocchi), da far rivedere a Ivan e Gabriele
+\slideimg[0.9\textwidth]{peer-blocchi}{Struttura del peer: thread e strutture
+condivise}
 % DA FARE: manca la descrizione delle parti del nodo sensore (console, connessione
 % con l'aggregatore, server per gli altri nodi, rilevazioni locali); la scrivono
 % Ivan e Gabriele
@@ -453,11 +453,10 @@ download.
 
 \subsection{Classi del nodo sensore}
 
-% INSERIRE IMMAGINE: schema delle classi del nodo sensore (stesso stile di
-% aggregatore-classi), quando Ivan e Gabriele finiscono il codice
-% \slideimg[0.85\textwidth]{nodo-classi}{<nome immagine quando pronta>}
+\slideimg[0.85\textwidth]{peer-classi}{Classi del peer e relazioni
+tra loro}
 
-% N.B. BISOGNA INSERIRE IL CICLO DI GRACEFUL EXIT NELLE VARIE CLASSI
+% DA FARE (Gabriele) BISOGNA INSERIRE IL CICLO DI GRACEFUL EXIT NELLE VARIE CLASSI
 
 Il nodo sensore è contenuto nel package \texttt{com.labso.mig.client}. La comunicazione
 persistente con l'aggregatore è suddivisa su due thread distinti che condividono lo
@@ -521,7 +520,7 @@ JSON ricevute, le deserializza in oggetti \texttt{Message} e le smista in base a
 
 \paragraph{\texttt{DataHandler}.} Gestisce le rilevazioni possedute localmente dal
 nodo, mantenendole sia in memoria sia su file JSON nella directory
-\texttt{data/peer-measurements}. I dati in memoria sono incapsulati nella classe
+\texttt{data/client}. I dati in memoria sono incapsulati nella classe
 interna \texttt{LocalMeasurements}, che utilizza una \texttt{LinkedHashMap<String, String>}
 per associare al nome di ogni rilevazione il relativo contenuto preservando
 l'ordine di inserimento. La mutua esclusione è regolata da un \texttt{ReentrantReadWriteLock}:

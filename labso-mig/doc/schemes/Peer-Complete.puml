@@ -1,0 +1,103 @@
+@startuml client-classi
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+skinparam dpi 300
+
+skinparam roundCorner 15
+skinparam ArrowColor #000000ef
+skinparam ArrowFontColor #444444
+skinparam class {
+BackgroundColor #FFFFFF
+BorderColor #8A8A8A
+StereotypeFontColor #666666
+}
+
+skinparam class<<thread>> {
+BackgroundColor #EAF3FC
+BorderColor #4A7DB5
+}
+
+skinparam class<<monitor>> {
+BackgroundColor #FDF0E1
+BorderColor #C46A12
+BorderThickness 2
+}
+
+class Client {
++ {static} main(args : String[])
+}
+
+class ThreadConfigurator {
+- socket : Socket
++ getInputHandler() : Thread
++ getAggregatorReceiver(inputHandler : Thread) : Thread
++ getPeerServer() : Thread
++ stopPeerServer()
+}
+
+class DataHandler <<monitor>> {
+- file : Path
+- pendingDownload : String
+- isInitialized : boolean
++ initialize(peerIdentity : String)
++ getLocalMeasurementsSet() : Set<String>
++ listLocalData() : String
++ addMeasurement(key : String, measurement : String)
++ getMeasurement(key : String) : String
++ setPendingDownload(resourceName : String)
+}
+
+class LocalMeasurements {
+- measurements : LinkedHashMap<String, String>
++ getKeys() : Set<String>
++ put(key : String, value : String)
++ get(key : String) : String
+}
+
+class InputHandler <<thread>> {
+- peerServerPort : int
++ run()
+}
+
+class AggregatorReceiver <<thread>> {
++ run()
+- executeP2PDownload(...)
+}
+
+class PeerServer <<thread>> {
+- localPort : int
++ run()
++ stopServer()
+}
+
+class PeerRequestHandler {
++ run()
+}
+
+note right of DataHandler
+  Creata un'unica istanza da ThreadConfigurator
+  e condivisa tra tutti i thread.
+  Gestisce la concorrenza tramite
+  ReentrantReadWriteLock.
+end note
+
+Client ..> ThreadConfigurator : utilizza
+ThreadConfigurator *-- DataHandler : istanzia
+ThreadConfigurator ..> InputHandler : crea e configura
+ThreadConfigurator ..> AggregatorReceiver : crea e configura
+ThreadConfigurator ..> PeerServer : crea e configura
+
+AggregatorReceiver -[hidden]right- InputHandler
+InputHandler -[hidden]right- PeerServer
+
+InputHandler -down-> DataHandler
+AggregatorReceiver -down-> DataHandler
+PeerServer -down-> DataHandler
+PeerRequestHandler -down-> DataHandler
+
+AggregatorReceiver -up-> InputHandler : interrompe (sender)\nin fase di chiusura
+PeerServer ..> PeerRequestHandler : crea per ogni\nconnessione in ingresso
+
+DataHandler *-down- LocalMeasurements
+@enduml
