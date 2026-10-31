@@ -1,5 +1,5 @@
 {
-  "MEASUREMENTS": {
+  "measurements": {
     "co2_laboratorio": "co2 1060 ppm",
     "consumo_corridoio": "consumo 2255 W",
     "pm10_corridoio": "pm10 58 ug/m3",
