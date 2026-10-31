@@ -23,7 +23,7 @@ public class PeerRequestHandler implements Runnable{
             if (in.hasNextLine()) {
                 // 1. Legge il nome della risorsa richiesta dal peer downloader
                 String requestedResource = in.nextLine();
-                System.out.println("Ricevuta richiesta P2P per la risorsa: " + requestedResource);
+                printAsync("Ricevuta richiesta P2P per la risorsa: " + requestedResource);
                 
                 // 2. Cerca la risorsa nel DataHandler locale
                 String content = dataHandler.getMeasurement(requestedResource);
@@ -32,13 +32,13 @@ public class PeerRequestHandler implements Runnable{
                 // (oppure potresti implementare un messaggio di errore se previsto dal protocollo)
                 if (content != null) {
                     out.println(content);
-                    System.out.println("Risorsa " + requestedResource + " inviata con successo.");
+                    printAsync("Risorsa " + requestedResource + " inviata con successo.");
                 } else {
-                    System.out.println("Risorsa " + requestedResource + " non trovata localmente.");
+                    printAsync("Risorsa " + requestedResource + " non trovata localmente.");
                 }
             }
         } catch (IOException e) {
-            System.err.println("Errore durante il trasferimento P2P: " + e.getMessage());
+            printAsyncError("Errore durante il trasferimento P2P: " + e.getMessage());
         } finally {
             try {
                 socket.close();
@@ -46,5 +46,16 @@ public class PeerRequestHandler implements Runnable{
                 // Ignore
             }
         }
+    }
+
+    // ---- Helpers ----
+    private void printAsync(String message) {
+        System.out.println("\n" + message);
+        System.out.print("> ");
+    }
+    
+    private void printAsyncError(String message) {
+        System.err.println("\n" + message);
+        System.out.print("> ");
     }
 }
