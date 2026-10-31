@@ -465,7 +465,8 @@ non più validi: dopo un riavvio la tabella salvata indicherebbe come possessori
 nodi che nel frattempo potrebbero essersi spenti o aver perso la rilevazione, e
 l'aggregatore indirizzerebbe i download verso di essi.
 
-\section{Descrizione degli strumenti utilizzati per l’organizzazione}
+\section{Descrizione degli strumenti utilizzati per l’organizzazione e suddivisione
+del lavoro}
 
 \subsection{Sviluppo del progetto}
 
@@ -513,18 +514,90 @@ scritto le due parti.
 
 Insieme al codice, anche questa documentazione è nel repository, scritta in
 \texttt{LaTeX} sul branch \texttt{documentazione}. Per imparare le basi di \texttt{LaTeX}
-abbiamo seguito la guida introduttiva di Overleaf\footnote{\url{https://www.overleaf.com/learn/latex/Learn_LaTeX_in_30_minutes}}.
+abbiamo seguito la guida introduttiva di Overleaf
+\footnote{\url{https://www.overleaf.com/learn/latex/Learn_LaTeX_in_30_minutes}}.
 
 \subsection{Tracciamento del lavoro}
 
 Per tenere traccia del lavoro abbiamo usato un \textbf{foglio Google Sheets} condiviso, 
-con una scheda per l'aggregatore, una per il nodo sensore e una per la documentazione. 
+con una scheda per l'aggregatore e una per il nodo sensore. 
 Ogni requisito ha un codice (\texttt{AGG-01}, \texttt{PEER-01}, \ldots), la persona 
 a cui è assegnato, lo stato (da iniziare, in corso, completato), il branch su cui è 
-stato sviluppato, delle note e l'elenco delle sotto-funzionalità che lo compongono. 
-Così in ogni momento si vede cosa è finito, cosa manca, chi se ne occupa e il nome del 
-branch sul quale sta lavorando. 
+stato sviluppato e delle note che sono state usate durante lo sviluppo. 
 
 Le decisioni importanti, come la divisione dei ruoli o il formato dei messaggi,
-le abbiamo prese e discusse nel gruppo WhatsApp. Quando una decisione cambiava, 
-lo comunicavamo sempre lì. 
+le abbiamo prese e discusse nel gruppo WhatsApp. 
+
+\slideimg[0.85\textwidth]{tabella-aggregatore}{Scheda dell'aggregatore contenente
+la tabella dei task.}
+
+\slideimg[0.85\textwidth]{tabella-peer}{Scheda del peer contenente
+la tabella dei task.}
+
+\subsection{Suddivisione del lavoro tra i membri del gruppo}
+
+Il lavoro di progettazione, implementazione e stesura della documentazione è stato 
+ripartito in modo bilanciato tra i tre membri del gruppo. Per ottimizzare i tempi e
+facilitare lo sviluppo parallelo, le responsabilità sono state assegnate dividendo 
+il sistema in macro-componenti e isolando specifiche funzionalità e classi.
+
+Di seguito è riportata la suddivisione specifica dei ruoli e dei requisiti, nella
+quale verrano citati i codici dei task assegnati a ciascuno, consultabili agli allegati
+2.1 e 2.2:
+%DA FARE: (tutti), controllare che gli allegati siano ancora a questi numeri alla fine
+
+\subsubsection{Moiz Ahmad}
+Moiz si è occupato quasi interamente della realizzazione dell'Aggregatore, completando i
+requisiti da AGG-01 ad AGG-11. Le sue responsabilità hanno incluso:
+\begin{itemize}
+\item L'implementazione del server multithread (classi \texttt{Aggregator} e \texttt{ClientHandler})
+per l'accettazione concorrente delle connessioni.
+\item La creazione della \texttt{ResourceTable}, la struttura dati centrale per mappare globalmente le 
+risorse, assicurando la corretta sincronizzazione e l'accesso in mutua esclusione.
+\item Lo sviluppo del protocollo di comunicazione: registrazione dei peer, aggiornamento 
+dinamico (\texttt{add}), interrogazione della rete (\texttt{listdata}) e notifica di disconnessione.
+\item La gestione dei token di accesso e della selezione del peer sorgente per il download (incluso
+il protocollo robusto di instradamento in caso di errore).
+\item La CLI interattiva dell'Aggregatore (\texttt{AggregatorConsole}).
+\end{itemize}
+
+\subsubsection{Gabriele Medas}
+Gabriele si è concentrato su funzionalità trasversali a entrambi i moduli, curando i sistemi di 
+tracciamento e la comunicazione \textit{peer-to-peer}. Ha implementato i requisiti AGG-12 e 
+AGG-13 lato Aggregatore, e PEER-03, PEER-07 - PEER-10 per il Nodo Sensore.
+Nello specifico, ha sviluppato:
+\begin{itemize}
+\item I comandi aggiuntivi per l'Aggregatore, come lo storico dei download (\texttt{log}) e l'elenco
+dei nodi attivi (\texttt{listpeers}).
+\item Il server P2P del nodo sensore (\texttt{PeerServer} e \texttt{PeerRequestHandler}).
+\item L'esecuzione del comando \texttt{download} dal lato client, gestendo la richiesta del token al 
+Master, il download effettivo, la gestione dei fallimenti con richiesta di nodo alternativo (\textit{retry}) 
+e il rilascio del token all'Aggregatore.
+\item La gestione della disconnessione controllata del nodo sensore, catturando e gestendo correttamente 
+il comando \texttt{quit}.
+\end{itemize}
+
+\subsubsection{Ivan Scano}
+Ivan si è focalizzato sullo sviluppo del core locale del Nodo Sensore (Client), occupandosi della 
+gestione della concorrenza interna del peer, della sua inizializzazione, della persistenza dei dati 
+e dell'interfaccia utente, implementando i requisiti PEER-01, PEER-02, PEER-04, PEER-05 e PEER-06.
+In particolare, le sue responsabilità hanno incluso:
+\begin{itemize}
+\item La configurazione architetturale del \texttt{Client}, inclusa l'allocazione e l'orchestrazione 
+dei thread necessari tramite la classe \texttt{ThreadConfigurator}. Ha progettato e implementato 
+l'avvio sequenziale del nodo, bloccando la console fino all'avvenuta ricezione dell'identità di rete
+e all'invio delle risorse iniziali.
+\item La struttura dati locale e validazione file tramite la classe \texttt{DataHandler}. 
+Ha gestito l'archivio persistente JSON, gestendo la sincronizzazione per consentire letture concorrenti
+alla mappa delle rilevazioni bloccando al contempo eventuali scrittori.
+\item L'elaborazione dell'input utente tramite \texttt{InputHandler}, inclusa l'implementazione dei 
+comandi \texttt{listdata local} e \texttt{listdata remote}.
+\item La notifica atomica per l'aggiunta di una nuova risorsa (comando \texttt{add}) e la trasmissione 
+in blocco delle misurazioni possedute durante l'avvio e la registrazione del nodo.
+\end{itemize}
+
+\subsubsection{Organizzazione del lavoro nel tempo}
+Il gruppo ha operato su \textit{branch} isolati basati sulle \textit{feature} in sviluppo. Questo approccio
+ha permesso di lavorare in parallelo senza generare conflitti distruttivi sul codice comune.
+
+Collaudo e risoluzione di bug sono stati effettuati in maniera collegiale, ogniqualvolta servisse.
