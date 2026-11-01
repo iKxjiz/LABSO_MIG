@@ -174,12 +174,29 @@ Resources
 [...]
 \end{lstlisting}
 
-\paragraph{\texttt{add}.} 
+\paragraph{\texttt{add}.} Il comando aggiuge una rilevazione in locale al nodo e la comunica
+all'aggregatore. In caso di successo vengono mostrati due messaggi di conferma, un primo che indica
+il corretto inserimento e salvataggio con scrittura su disco e un secondo che conferma l'inserimento
+su aggegatore e nodo stesso, dunque remoto, RAM e memoria secondaria.
+\begin{lstlisting}
+> add ciao 1
+Resource(s) successfully saved locally
+>
+Resource added to both Aggregator and Peer successfully
+\end{lstlisting}
 
 \paragraph{\texttt{download}.} % (Gabriele)
 
 \paragraph{\texttt{quit}.} % (Gabriele)
 
-\paragraph{\texttt{listpeers}.} %Per listpeers spiegare che è la funzionalità
+\paragraph{\texttt{listpeers}.} <placeholder>
+%Per listpeers spiegare che è la funzionalità
 % "lista degli altri nodi sensore attivi" richiesta dalla traccia, che non ha un
 % comando tra quelli elencati 
+
+Un comando non riconosciuto viene segnalato senza interrompere la console:
+\begin{lstlisting}
+> clear
+>
+Malformed message
+\end{lstlisting}
