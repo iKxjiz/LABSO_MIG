@@ -28,7 +28,7 @@ public class PeerServer implements Runnable {
         try {
             this.serverSocket = new ServerSocket(0);
             this.localPort = serverSocket.getLocalPort();
-            System.out.println("P2P Server in ascolto sulla porta: " + this.localPort);
+            System.out.println("P2P Server ready on port: " + this.localPort);
 
             // Passiamo la porta appena generata all'InputHandler
             this.inputHandler.setPeerServerPort(this.localPort);
@@ -45,7 +45,7 @@ public class PeerServer implements Runnable {
                 handler.run();
             }
         } catch (IOException e) {
-            System.err.println("P2P Server interrotto: " + e.getMessage());
+            System.err.println("P2P Server interrupted: " + e.getMessage());
         }
     }
 

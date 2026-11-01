@@ -158,12 +158,14 @@ public class DataHandler{
      * @param key Il nome della misurazione
      * @param measurement Il valore della misurazione
      * @throws IOException
+     * @return Il messaggio di avvenuta scrittura del file se non ci sono
+     * eccezioni.
      */
-    public void addMeasurement(String key, String measurement) throws IOException {
+    public String addMeasurement(String key, String measurement) throws IOException {
         WRITE_LOCK.lock();
         try {   
             this.localMeasurements.put(key, measurement);
-            save(); // niente deadlock perché è reentrant
+            return save(); // niente deadlock perché è reentrant
         } finally {
             WRITE_LOCK.unlock();
         }
@@ -176,10 +178,11 @@ public class DataHandler{
      * 
      * @throws IOException
      */
-    private void save() throws IOException{
+    private String save() throws IOException{
         WRITE_LOCK.lock();
         try (Writer fileWriter = Files.newBufferedWriter(this.file)) {
             gson.toJson(this.localMeasurements, LocalMeasurements.class, fileWriter);
+            return "Resource(s) successfully saved locally";
         } finally { 
             WRITE_LOCK.unlock();
         }
