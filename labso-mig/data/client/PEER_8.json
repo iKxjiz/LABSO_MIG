@@ -1,0 +1,22 @@
+{
+  "measurements": {
+    "co2_laboratorio": "co2 1120 ppm",
+    "co2_ufficio": "co2 937 ppm",
+    "consumo_garage": "consumo 1791 W",
+    "livello_cantina": "livello 43 %",
+    "livello_tetto": "livello 66 %",
+    "luminosita_salotto": "luminosita 790 lux",
+    "pioggia_cantina": "pioggia 6.0 mm",
+    "pioggia_terrazza": "pioggia 3.3 mm",
+    "pressione_corridoio": "pressione 998 hPa",
+    "pressione_laboratorio": "pressione 1000 hPa",
+    "rumore_server": "rumore 58 dB",
+    "temperatura_cucina": "temperatura 21.3 C",
+    "temperatura_strada": "temperatura 20.3 C",
+    "umidita_cucina": "umidita 55 %",
+    "umidita_laboratorio": "umidita 79 %",
+    "vento_aula": "vento 2.1 m/s",
+    "vento_strada": "vento 4.3 m/s",
+    "vento_terrazza": "vento 10.6 m/s"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "measurements": {
+    "co2_laboratorio": "co2 1060 ppm",
+    "consumo_corridoio": "consumo 2255 W",
+    "pm10_corridoio": "pm10 58 ug/m3",
+    "pm25_salotto": "pm25 32 ug/m3",
+    "pressione_cantina": "pressione 1028 hPa",
+    "pressione_corridoio": "pressione 1007 hPa",
+    "temperatura_cucina": "temperatura 19.3 C",
+    "umidita_laboratorio": "umidita 70 %",
+    "vento_bagno": "vento 8.9 m/s",
+    "vento_magazzino": "vento 8.3 m/s"
+  }
+}

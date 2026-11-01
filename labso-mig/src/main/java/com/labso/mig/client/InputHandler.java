@@ -81,6 +81,9 @@ public class InputHandler implements Runnable {
                     case "listdata" -> {
                         handleListdata(remote, requestBody);
                     }
+                    case "listpeers" -> {
+                        handleListPeers(remote);
+                    }
                     case "add" -> {
                         handleAdd(remote, requestBody);
                     }
@@ -148,6 +151,11 @@ public class InputHandler implements Runnable {
                 System.out.println(USAGE_ERROR_MSG);
             }
         }
+    }
+
+    private void handleListPeers(PrintWriter remote) {
+        Message request = Message.request(RequestType.LIST_PEERS);
+        remote.println(request.toJson());
     }
 
     private void handleAdd(PrintWriter remote, String[] requestBody) throws IOException {

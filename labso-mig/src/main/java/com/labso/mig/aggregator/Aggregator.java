@@ -26,7 +26,8 @@ public class Aggregator {
         try (ServerSocket serverSocket = new ServerSocket(port)){
             System.out.println("Listening on port: " + port);
             ResourceTable table = new ResourceTable(); 
-            Thread console = new Thread(new AggregatorConsole(serverSocket, table)); 
+            DownloadLog log = new DownloadLog();
+            Thread console = new Thread(new AggregatorConsole(serverSocket, table, log)); 
             console.setDaemon(true);
             console.start(); 
             while (true) {
@@ -41,7 +42,7 @@ public class Aggregator {
                     throw e; 
                 }
                 System.out.println(socket.getInetAddress() + " connected");
-                Thread clientHandler = new Thread(new ClientHandler(socket, table));
+                Thread clientHandler = new Thread(new ClientHandler(socket, table, log));
                 clientHandler.setDaemon(true);
                 clientHandler.start();
             }

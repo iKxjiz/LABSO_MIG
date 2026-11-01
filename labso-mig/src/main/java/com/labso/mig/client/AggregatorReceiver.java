@@ -14,6 +14,8 @@ import com.labso.mig.shared.Status;
 import com.labso.mig.shared.body.AssignedId;
 import com.labso.mig.shared.body.DownloadSource;
 import com.labso.mig.shared.body.ErrorBody;
+import com.labso.mig.shared.body.PeerAddress;
+import com.labso.mig.shared.body.PeerList;
 import com.labso.mig.shared.body.RemoteResources;
 
 public class AggregatorReceiver implements Runnable {
@@ -63,6 +65,9 @@ public class AggregatorReceiver implements Runnable {
                     case LIST_DATA -> {
                         handleListData(responseMessage);
                     }
+                    case LIST_PEERS -> {
+                        handleListPeersResponse(responseMessage);
+                    }
                     case DOWNLOAD_REQUEST -> {
                         handleDownloadRequestResponse(responseMessage);
                     }
@@ -71,12 +76,12 @@ public class AggregatorReceiver implements Runnable {
                     }
                     case DOWNLOAD_DONE -> {
                         if (responseMessage.getStatus() == Status.OK) {
-                            System.out.println("Token rilasciato con successo. Download completato.");
+                            printAsync("Token rilasciato con successo. Download completato.");
                         }
                     }
                     case QUIT -> {
                         if (responseMessage.getStatus() == Status.OK){
-                            System.out.println("Disconnessione confermata dall'Aggregatore. Arresto in corso...");
+                            printAsync("Disconnessione confermata dall'Aggregatore. Arresto in corso...");
                             running = false;
                         }
                     }
@@ -85,20 +90,20 @@ public class AggregatorReceiver implements Runnable {
                 }
             }
         } catch (IOException e) {
-            System.err.println("IOException caught: " + e);
+            printAsyncError("IOException caught: " + e);
             e.printStackTrace();
         } finally {
             this.sender.interrupt();
-            System.out.println("Receiver closed.");
+            printAsync("Receiver closed.");
         }
     }
 
     private void handleError(Message responseMessage) {
         if (responseMessage.getStatus() == Status.ERROR) {
             String errorMsg = responseMessage.getBody(ErrorBody.class).message();
-            System.err.println(errorMsg);
+            printAsyncError(errorMsg);
         } else {
-            System.err.println("Received message with unknown or missing request type");
+            printAsyncError("Received message with unknown or missing request type");
         }
     }
 
@@ -130,10 +135,10 @@ public class AggregatorReceiver implements Runnable {
 
         switch (responseMessage.getStatus()) {
             case OK -> {
-                System.out.println(MSG_OK);
+                printAsync(MSG_OK);
             }
             case ALREADY_PRESENT -> {
-                System.out.println(MSG_ALRP);
+                printAsync(MSG_ALRP);
             }
             case ERROR -> {
                 String errorMsg = responseMessage.getBody(ErrorBody.class).message();
@@ -160,7 +165,29 @@ public class AggregatorReceiver implements Runnable {
                 output.append("\n");
             }
 
-            System.out.println(output.toString());
+            printAsync(output.toString());
+        }
+    }
+
+    private void handleListPeersResponse(Message responseMessage) {
+        if (responseMessage.getStatus() == Status.OK) {
+            PeerList peerListBody = responseMessage.getBody(PeerList.class);
+            List<PeerAddress> peers = peerListBody.peers();
+            
+            if (peers.isEmpty()) {
+                printAsync("Nessun altro peer connesso alla rete.");
+            } else {
+                StringBuilder output = new StringBuilder("Peer connessi:\n");
+                for (PeerAddress peer : peers) {
+                    output.append("- ").append(peer.id())
+                        .append(" (IP: ").append(peer.ip())
+                        .append(", Porta: ").append(peer.port()).append(")\n");
+                }
+                System.out.print(output.toString());
+            }
+        } else {
+            String errorMsg = responseMessage.getBody(ErrorBody.class).message();
+            printAsyncError("Errore durante la richiesta dei peer: " + errorMsg);
         }
     }
 
@@ -168,16 +195,16 @@ public class AggregatorReceiver implements Runnable {
         if (responseMessage.getStatus() == Status.OK) {
             // L'Aggregatore ci ha fornito il token e il peer target
             DownloadSource source = responseMessage.getBody(DownloadSource.class);
-            System.out.println("Token ricevuto. Connessione a " + source.peer().id() + "...");
+            printAsync("Token ricevuto. Connessione a " + source.peer().id() + "...");
             
             // Tentiamo il download P2P
             executeP2PDownload(source, responseMessage);
             
         } else if (responseMessage.getStatus() == Status.NOT_AVAILABLE) {
-            System.out.println("Download annullato: nessun peer disponibile possiede questa risorsa.");
+            printAsync("Download annullato: nessun peer disponibile possiede questa risorsa.");
         } else {
             String errorMsg = responseMessage.getBody(ErrorBody.class).message();
-            System.err.println("Errore richiesta download: " + errorMsg);
+            printAsyncError("Errore richiesta download: " + errorMsg);
             dataHandler.setPendingDownload(null); // Reset, ripartenza pulita
         }
     }
@@ -189,7 +216,7 @@ public class AggregatorReceiver implements Runnable {
         // Recuperiamo il nome della risorsa richiesta dalla variabile condivisa
         String resourceName = dataHandler.getPendingDownload();
         if (resourceName == null) {
-            System.err.println("Nessun download in attesa.");
+            printAsyncError("Nessun download in attesa.");
             return;
         }
 
@@ -199,7 +226,7 @@ public class AggregatorReceiver implements Runnable {
             Scanner p2pIn = new Scanner(p2pSocket.getInputStream());
             PrintWriter p2pOut = new PrintWriter(p2pSocket.getOutputStream(), true)
         ) {
-            System.out.println("Connesso al peer " + source.peer().id() + ". Richiesta dati in corso...");
+            printAsync("Connesso al peer " + source.peer().id() + ". Richiesta dati in corso...");
             
             // Inviamo la richiesta al peer (il nome della risorsa)
             p2pOut.println(resourceName);
@@ -214,7 +241,7 @@ public class AggregatorReceiver implements Runnable {
 
                 // Salvataggio Locale
                 dataHandler.addMeasurement(resourceName, downloadedContent);
-                System.out.println("Risorsa scaricata e salvata con successo!");
+                printAsync("Risorsa scaricata e salvata con successo!");
                 
                 // Resettiamo il download in sospeso
                 dataHandler.setPendingDownload(null);
@@ -226,9 +253,9 @@ public class AggregatorReceiver implements Runnable {
             }
 
         } catch (IOException e) {
-            System.err.println("Errore P2P verso " + source.peer().id() + ": " + e.getMessage());
+            printAsyncError("Errore P2P verso " + source.peer().id() + ": " + e.getMessage());
             // Gestione del Fallimento (Fallback)
-            System.out.println("Notifico l'Aggregatore del fallimento per tentare con un altro nodo...");
+            printAsync("Notifico l'Aggregatore del fallimento per tentare con un altro nodo...");
             sendToAggregator(Message.request(RequestType.DOWNLOAD_FAILED));
         }
     }
@@ -239,14 +266,25 @@ public class AggregatorReceiver implements Runnable {
             PrintWriter out = new PrintWriter(this.socket.getOutputStream(), true);
             out.println(message.toJson());
         } catch (IOException e) {
-            System.err.println("Impossibile inviare messaggio all'Aggregatore: " + e.getMessage());
+            printAsyncError("Impossibile inviare messaggio all'Aggregatore: " + e.getMessage());
         }
     }
 
     private void handleDownloadFailedResponse(Message responseMessage) throws IOException {
         // Se arriviamo qui, significa che avevamo inviato un DOWNLOAD_FAILED e l'Aggregatore
         // ci ha proposto un *nuovo* nodo. La struttura della risposta è la stessa di DOWNLOAD_REQUEST.
-        System.out.println("Ricevuto peer alternativo dall'Aggregatore, riprovo...");
+        printAsync("Ricevuto peer alternativo dall'Aggregatore, riprovo...");
         handleDownloadRequestResponse(responseMessage);
+    }
+
+    // ---- Helpers ----
+    private void printAsync(String message) {
+        System.out.println("\n" + message);
+        System.out.print("> ");
+    }
+    
+    private void printAsyncError(String message) {
+        System.err.println("\n" + message);
+        System.out.print("> ");
     }
 }
