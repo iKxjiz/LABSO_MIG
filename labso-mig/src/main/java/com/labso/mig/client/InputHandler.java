@@ -168,7 +168,7 @@ public class InputHandler implements Runnable {
 
         String resourceName = requestBody[1];
         String resourceContent = requestBody[2];
-        dataHandler.addMeasurement(resourceName, resourceContent);
+        System.out.println(dataHandler.addMeasurement(resourceName, resourceContent));
 
         String output = outputWithBody(RequestType.ADD_RESOURCE, new ResourceName(resourceName));
         remote.println(output);
