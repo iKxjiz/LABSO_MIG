@@ -184,7 +184,7 @@ public class InputHandler implements Runnable {
         
         // Ottimizzazione: se il nodo ha già la risorsa, evitiamo traffico di rete inutile
         if (dataHandler.getLocalMeasurementsSet().contains(resourceName)) {
-            System.out.println("Risorsa già presente localmente.");
+            System.out.println("This measurement is already possessed locally.");
             return;
         }
 
@@ -194,7 +194,7 @@ public class InputHandler implements Runnable {
         // Inoltra la richiesta di download (e del token) all'Aggregatore
         String output = outputWithBody(RequestType.DOWNLOAD_REQUEST, new ResourceName(resourceName));
         remote.println(output);
-        System.out.println("Richiesta inviata all'Aggregatore, in attesa del token...");
+        System.out.println("Request sent to aggregator, waiting for download token...");
     }
 
 
