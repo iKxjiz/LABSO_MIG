@@ -18,7 +18,6 @@ i seguenti requisiti:
 La traccia indica ``Java SE 26'' come ultima versione LTS. Java 26, però, non è una
 versione LTS: l'ultima versione con supporto a lungo termine è Java 25. Abbiamo
 quindi adottato Java 25 per tutto il gruppo, fissandola nel \texttt{pom.xml}.
-% DA FARE: sistemi operativi su cui è stato provato il progetto
 
 \section{Compilazione}
 Per compilare il sistema, è necessario aprire un terminale o un prompt dei comandi, posizionarsi
@@ -91,8 +90,11 @@ passando i nuovi argomenti:
 mvn exec:java -Pclient -Dexec.args="<ip> <porta>"
 \end{lstlisting}
 
-% DA FARE: messaggio di errore se l'aggregatore non è raggiungibile, dove si
-% trovano le rilevazioni pre-allocate (Ivan)
+Qualora l'aggregatore non fosse raggiungibile all'indirizzo specificato verrà visualizzato
+l'errore.
+\begin{lstlisting}
+Error while connecting to Aggregator: Connection refused
+\end{lstlisting}
 
 \subsection{Note per l'esecuzione su una sola macchina}
 
@@ -102,6 +104,7 @@ terminali diversi. In questo caso conviene indicare all'avvio del nodo l'indiriz
 \texttt{-Dexec.args="127.0.0.1 8080"}: con \texttt{localhost} la connessione può
 avvenire in IPv6, e l'aggregatore registra il nodo con l'indirizzo
 \texttt{0:0:0:0:0:0:0:1}, meno leggibile negli elenchi.
+
 % DA FARE: ordine di avvio dei nodi e corrispondenza tra identificativo e
 % archivio delle rilevazioni (a progetto finito, con Ivan)
 
@@ -141,7 +144,42 @@ Unknown command: foo
 
 \subsection{Comandi del nodo sensore}
 
-% DA FARE: listdata local, listdata remote, listpeers, add, download, quit con
-% esempi di output (Ivan e Gabriele). Per listpeers spiegare che è la funzionalità
+\paragraph{\texttt{listdata}.} Il comando accetta due possibili argomenti \texttt{local}
+e \texttt{remote}, qualora nessuno dei due venisse specificato verrà mostrato l'errore
+seguente:
+\begin{lstlisting}
+> listdata
+Incorrect command usage.
+Usage: listdata <local|remote>
+\end{lstlisting}
+Con l'argomento \texttt{local} il comando mostra la lista delle rilevazioni possedute in
+locale, come segue:
+\begin{lstlisting}
+> listdata local
+Measurements:
+- co2_magazzino
+- co2_serra
+- consumo_centro
+[...]
+\end{lstlisting}
+Con l'argomento \texttt{remote}, invece, il nodo chiede mostra tutte le rilevazioni dei 
+nodi conosciute dall'aggregatore, come segue:
+\begin{lstlisting}
+> listdata remote
+>
+Resources
+- co2_magazzino: PEER_1,
+- co2_serra: PEER_1, PEER_2,
+- consumo_centro: PEER_1,
+[...]
+\end{lstlisting}
+
+\paragraph{\texttt{add}.}
+
+\paragraph{\texttt{download}.}
+
+\paragraph{\texttt{quit}.}
+
+\paragraph{\texttt{listpeers}.} %Per listpeers spiegare che è la funzionalità
 % "lista degli altri nodi sensore attivi" richiesta dalla traccia, che non ha un
-% comando tra quelli elencati
+% comando tra quelli elencati 
