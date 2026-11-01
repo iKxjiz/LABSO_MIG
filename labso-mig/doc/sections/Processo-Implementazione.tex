@@ -441,7 +441,20 @@ blocco \texttt{finally}, quindi i token non vengono rilasciati né i nodi segnat
 come disconnessi. È accettabile perché queste operazioni modificano soltanto la
 tabella in memoria, che termina insieme al processo; le connessioni vengono chiuse
 dal sistema operativo e i nodi vedono la connessione cadere.
-% DA FARE: cosa fa il nodo sensore quando l'aggregatore si arresta (Ivan)
+
+Sul lato del nodo sensore, la caduta della connessione innesca una terminazione a
+catena dei thread locali. Il ricevitore (\texttt{AggregatorReceiver}) rileva la 
+chiusura del socket (EOF), esce dal ciclo di lettura e, tramite il blocco \texttt{finally},
+invia un \emph{interrupt} al thread dedicato all'input (\texttt{InputHandler}). 
+Essendo la lettura da standard input un'operazione bloccante in Java (\texttt{Scanner.nextLine()}),
+l'\texttt{InputHandler} non si interrompe immediatamente, ma si sblocca solo al successivo
+inserimento di testo da parte dell'utente. Al ritorno dalla chiamata, il thread verifica 
+il proprio stato tramite \texttt{Thread.interrupted()}, interrompe il ciclo e termina.
+A questo punto il thread principale del \texttt{Client}, che era in attesa della terminazione 
+di entrambi i thread tramite \texttt{join()}, riprende l'esecuzione e forza la chiusura 
+del \texttt{ServerSocket} locale. Questa operazione genera intenzionalmente una 
+\texttt{SocketException} che sblocca il \texttt{PeerServer} dalla \texttt{accept()}, permettendo 
+all'intero nodo di arrestarsi in modo pulito e sequenziale senza lasciare thread orfani in background.
 
 Abbiamo considerato due alternative. \texttt{System.exit} avrebbe ottenuto lo stesso
 risultato ed è una soluzione valida, ma abbiamo preferito che l'arresto passasse
