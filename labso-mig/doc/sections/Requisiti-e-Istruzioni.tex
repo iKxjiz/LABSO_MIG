@@ -125,9 +125,22 @@ Resources:
 Se sulla rete non ci sono rilevazioni disponibili viene stampata soltanto la riga
 \texttt{Resources:}.
 
-\paragraph{\texttt{log}.} Elenca i download conclusi, con ora, rilevazione, nodo
-sorgente, nodo destinatario ed esito.
-% DA FARE: esempio di output quando il comando log è completato
+\paragraph{\texttt{log}.} Elenca i download conclusi, uno per riga, nell'ordine in
+cui si sono conclusi. Ogni riga riporta l'ora della richiesta, la rilevazione, il
+nodo sorgente, il nodo destinatario e l'esito: \texttt{SUCCESS} se il download è
+riuscito, \texttt{FAILED} se il nodo sorgente non ha fornito la rilevazione,
+\texttt{INTERRUPTED} se il nodo destinatario si è disconnesso prima di comunicare
+l'esito. Nell'esempio, il secondo download di \texttt{R2} è il nuovo tentativo
+proposto dall'aggregatore dopo il fallimento del primo:
+\begin{lstlisting}
+> log
+Downloads:
+10:02 R0 from: PEER_1 to: PEER_2 (SUCCESS)
+10:04 R2 from: PEER_2 to: PEER_3 (FAILED)
+10:04 R2 from: PEER_4 to: PEER_3 (SUCCESS)
+10:07 R1 from: PEER_1 to: PEER_3 (INTERRUPTED)
+\end{lstlisting}
+Le richieste di una rilevazione che nessun nodo collegato possiede non compaiono. 
 
 \paragraph{\texttt{quit}.} Arresta l'aggregatore: le connessioni dei nodi collegati
 vengono chiuse e il processo termina.
