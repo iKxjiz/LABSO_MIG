@@ -10,11 +10,73 @@ quelli legati alla concorrenza e quelli legati al modello client-server.
 
 \subsection{Problemi legati alla concorrenza}
 
-% DA FARE: i problemi di concorrenza del nodo sensore (sincronizzazione
-% dell'avvio, accesso all'archivio locale, una richiesta alla volta sul server
-% del nodo) li descrivono Ivan e Gabriele
+\subsubsection{Peer: Avvio sincronizzato}
+All'avvio del nodo sensore è necessario seguire un ordine di inizializzazione 
+rigoroso. Il nodo deve, infatti, conoscere la porta su cui il proprio server P2P 
+è in ascolto prima di potersi registrare, e deve attendere l'identificativo di rete 
+assegnato dall'aggregatore prima di poter inviare le proprie rilevazioni locali. 
+Per garantire che l'utente non possa inserire comandi prima che la fase di registrazione 
+sia completata, abbiamo sincronizzato i tre thread principali del client 
+(\texttt{InputHandler}, \texttt{PeerServer} e \texttt{AggregatorReceiver}).
 
-\subsubsection{Thread e risorse condivise dell'aggregatore}
+Per gestire questa sequenza senza ricorrere a cicli di attesa attiva, abbiamo utilizzato tre 
+\texttt{CountDownLatch}, inizializzati a 1 e gestiti dalla classe \texttt{ThreadConfigurator}:
+\begin{itemize}
+    \item \textbf{\texttt{serverAvailableLatch}}: L'\texttt{InputHandler} si blocca in attesa 
+    che il \texttt{PeerServer} avvii il proprio \texttt{ServerSocket} su una porta effimera 
+    libera. Una volta generata la porta, il \texttt{PeerServer} la comunica all'\texttt{InputHandler} 
+    e sblocca il latch tramite la chiamata a \texttt{countDown()}.
+    \item \textbf{\texttt{initLatch}}: Ottenuta la porta, l'\texttt{InputHandler} invia la richiesta 
+    di \texttt{PEER\_INITIA-\\LIZATION} all'aggregatore e si blocca nuovamente in attesa. 
+    L'\texttt{AggregatorReceiver}, una volta ricevuta la risposta di successo contenente l'identificativo 
+    assegnato, inizializza il \texttt{DataHandler} e sblocca questo secondo latch.
+    \item \textbf{\texttt{firstResourcesLatch}}: Sbloccato il secondo latch, l'\texttt{InputHandler} invia 
+    il messaggio \texttt{ADD\_RESOURCES} contenente l'insieme delle misurazioni possedute localmente e attende 
+    un'ultima conferma. Quando l'\texttt{AggregatorReceiver} riceve l'esito positivo dall'aggregatore, 
+    sblocca l'ultimo latch.
+\end{itemize}
+
+Solo al termine di questa sequenza di sincronizzazione, l'\texttt{InputHandler} entra nel ciclo principale di 
+lettura, mostrando il prompt all'utente e permettendogli di digitare i comandi.
+
+\subsubsection{Peer: Accesso all'archivio locale}
+
+Ogni nodo sensore mantiene un proprio archivio locale delle rilevazioni, memorizzato in un 
+file JSON (per esempio \texttt{PEER\_1.json}) all'interno della directory \texttt{data/client}. 
+Questo archivio viene caricato in memoria all'avvio e gestito centralmente tramite un'istanza 
+della classe \texttt{DataHandler}.
+
+Durante l'esecuzione del nodo, l'archivio locale è soggetto all'accesso concorrente da parte 
+di diversi thread:
+\begin{itemize}
+    \item Il thread dell'\texttt{InputHandler} legge i dati per stampare a schermo l'output 
+    del comando \texttt{listdata local} e scrive nuovi dati tramite il comando \texttt{add}.
+    \item Più thread \texttt{PeerRequestHandler} (generati dal \texttt{PeerServer} per ogni 
+    connessione in ingresso) possono leggere contemporaneamente i dati per inviarli ad altri 
+    nodi che ne stanno effettuando il download.
+    \item L'\texttt{AggregatorReceiver} (o il thread incaricato del download P2P) scrive una 
+    nuova misurazione nell'archivio e su file non appena la riceve da un altro peer.
+\end{itemize}
+
+Abbiamo scartato l'uso di un generico blocco \texttt{synchronized} in favore di un 
+\texttt{Reentrant-\\ReadWriteLock}. Il \texttt{DataHandler}, infatti, gestisce l'accesso tramite 
+due lock coordinati:
+\begin{itemize}
+    \item \textbf{Lock in lettura (\texttt{READ\_LOCK})}: Viene acquisito nei metodi 
+    \texttt{getLocalMeasure-\\mentsSet}, \texttt{listLocalData} e \texttt{getMeasurement}. 
+    Questo lock permette a molteplici thread lettori di accedere alla mappa delle misurazioni 
+    contemporaneamente, a patto che nessun thread stia scrivendo. Ciò consente al nodo 
+    di servire molteplici download P2P simultanei in modo efficiente.
+    \item \textbf{Lock in scrittura (\texttt{WRITE\_LOCK})}: Viene acquisito nel metodo \texttt{addMeasurement}, 
+    il quale si occupa di aggiornare la struttura in memoria e invocare la routine di salvataggio (\texttt{save}). 
+    Il lock esclusivo garantisce che un solo thread alla volta possa aggiornare i dati e sovrascrivere il file su disco. 
+    L'acquisizione di questo lock sospende temporaneamente tutte le altre operazioni (sia di lettura che di scrittura) 
+    fino al completamento e rilascio, garantendo la totale consistenza dell'archivio.
+\end{itemize}
+% DA FARE: i problemi di concorrenza del nodo sensore (una richiesta alla volta sul server
+% del nodo) -> manca la prte di Gabriele.
+
+\subsubsection{Aggregatore: Thread e risorse condivise}
 
 Nell'aggregatore sono in esecuzione contemporaneamente tre tipi di thread: il
 thread principale, che resta in attesa di nuove connessioni; un thread per ogni
@@ -59,7 +121,7 @@ avendo ricevuto una risposta positiva. È un caso di race condition del tipo
 \emph{check-then-act}: il controllo (``la rilevazione esiste?'') e l'azione che ne
 dipende (``creala'') devono essere eseguiti come un'unica operazione indivisibile.
 
-\subsubsection{Come proteggere la tabella}
+\subsubsection{Aggregatore: Come proteggere la tabella}
 
 La tabella è realizzata come un monitor: tutti i metodi pubblici della
 \texttt{ResourceTable} sono \texttt{synchronized}, quindi un solo thread alla volta
@@ -91,7 +153,7 @@ diverso e la mutua esclusione non ci sarebbe. Per questo la tabella viene creata
 sola volta nel \texttt{main} e passata nel costruttore di ogni \texttt{ClientHandler}
 e della console.
 
-\subsubsection{Cosa deve stare nella sezione critica}
+\subsubsection{Aggregatore: Cosa deve stare nella sezione critica}
 
 Oltre alla creazione dell'insieme dei possessori vista nell'esempio, altre
 operazioni sono sicure solo se eseguite interamente dentro il lock.
@@ -115,7 +177,7 @@ operazioni sono sicure solo se eseguite interamente dentro il lock.
       tabella.
 \end{itemize}
 
-\subsubsection{Come i dati escono dalla sezione critica}
+\subsubsection{Aggregatore: Come i dati escono dalla sezione critica}
 
 Il lock protegge i dati soltanto finché si è dentro un metodo sincronizzato. Tutto
 ciò che la tabella restituisce viene poi usato fuori dal lock, mentre altri thread
@@ -144,7 +206,7 @@ solo con dati immutabili}.
       chiamarli da fuori, e quindi fuori dal lock della tabella.
 \end{itemize}
 
-\subsubsection{Il token di accesso: attesa con \texttt{wait} e \texttt{notifyAll}}
+\subsubsection{Aggregatore:Il token di accesso: attesa con \texttt{wait} e \texttt{notifyAll}}
 
 Perché un nodo sensore serva una richiesta per volta, e le altre richieste 
 rivolte allo stesso nodo restino in attesa invece di terminare con un
@@ -242,7 +304,7 @@ rimuove il nodo dai possessori e poi ne rilascia il token. Con l'ordine inverso,
 una sessione in attesa potrebbe essere risvegliata dal rilascio e ricevere proprio
 il nodo che non possiede più la rilevazione, prima che venga rimosso.
 
-\subsubsection{Operazioni composte}
+\subsubsection{Aggregatore: Operazioni composte}
 
 All'avvio un nodo comunica tutte le sue rilevazioni in un solo messaggio, e
 l'aggregatore le aggiunge con \texttt{addResources}. Il metodo è sincronizzato,
@@ -254,7 +316,7 @@ controlla tutti i nomi \emph{prima} di chiamare la tabella, e la tabella riceve
 soltanto elenchi già validi. Abbiamo scartato l'alternativa di inviare un messaggio
 per ogni rilevazione perché non garantisce che le rilevazioni compaiano tutte insieme.
 
-\subsubsection{Il registro dei download}
+\subsubsection{Aggregatore: Il registro dei download}
 
 Il registro dei download è un secondo monitor, separato dalla tabella. Il metodo che
 restituisce le voci è anch'esso sincronizzato, perché copiare una lista significa
@@ -266,7 +328,7 @@ operazioni da rendere atomiche insieme: la sessione chiama i due monitor uno dop
 l'altro, mai uno dall'interno dell'altro, quindi nessun thread tiene i due lock
 contemporaneamente e non può verificarsi un deadlock.
 
-\subsubsection{La console e l'output concorrente}
+\subsubsection{Aggregatore: La console e l'output concorrente}
 
 Il thread principale è bloccato nella chiamata \texttt{accept()} in attesa di nuove
 connessioni, quindi non può leggere i comandi dell'utente. Per questo la console è
