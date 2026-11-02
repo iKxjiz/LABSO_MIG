@@ -49,13 +49,14 @@ p2 -> p1 : 4. richiesta di R0
 p1 --> p2 : contenuto di R0
 
 p2 -> agg : 5. download riuscito
-note over agg : token di PEER_1\nliberato e assegnato\nalla richiesta di PEER_3
+note over agg : PEER_2 aggiunto\nai possessori di R0,\ntoken di PEER_1 liberato
 agg --> p2 : ok
+note over agg, p3 : la richiesta di PEER_3 si sblocca:\nriceve PEER_1 o PEER_2,\nentrambi con il token libero (qui PEER_1)
 agg --> p3 : indirizzo e porta di PEER_1
 
 p3 -> p1 : richiesta di R0
 p1 --> p3 : contenuto di R0
 p3 -> agg : download riuscito
-note over agg : token di PEER_1\nliberato
+note over agg : PEER_3 aggiunto\nai possessori di R0,\ntoken di PEER_1 liberato
 agg --> p3 : ok
 @enduml
