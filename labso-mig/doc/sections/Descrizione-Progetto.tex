@@ -96,8 +96,9 @@ richiesta; ogni risposta dell'aggregatore ne riporta l'esito.
 \item \textbf{Elenco dei nodi attivi}: l'aggregatore restituisce gli altri nodi
       collegati, con indirizzo e porta.
 \item \textbf{Download}: il nodo chiede da quale nodo scaricare una rilevazione e,
-      al termine del trasferimento, ne comunica l'esito; in caso di fallimento
-      l'aggregatore propone, se esiste, un altro nodo.
+      al termine del trasferimento, ne comunica l'esito; se il download è riuscito
+      l'aggregatore aggiunge il nodo ai possessori della rilevazione, in caso di
+      fallimento propone, se esiste, un altro nodo.
 \item \textbf{Uscita}: il nodo comunica la propria disconnessione; le sue
       rilevazioni restano nella tabella dell'aggregatore, ma non vengono più
       proposte agli altri nodi.
@@ -132,12 +133,12 @@ Le sessioni operano su due strutture condivise:
       di connessione, l'associazione tra ogni rilevazione e i nodi che la possiedono,
       e lo stato del token di accesso di ciascun nodo, cioè se è libero o occupato;
 \item il \textbf{registro dei download}, che conserva per ogni download concluso
-      l'ora, la rilevazione, il nodo sorgente, il nodo destinatario e l'esito.
+      l'ora della richiesta, la rilevazione, il nodo sorgente, il nodo destinatario e
+      l'esito.
 \end{itemize}
 Poiché più thread accedono alle stesse strutture, ciascuna di esse viene letta e
 modificata in mutua esclusione: un solo thread alla volta può operarvi, mentre gli
 altri attendono.
-% DA FARE: verificare il registro dei download quando il comando log è completato
 
 La \textbf{console} è eseguita in un thread separato, così che l'uso interattivo
 dell'aggregatore non interrompa il servizio verso i nodi. Fornisce i comandi
@@ -174,16 +175,18 @@ parte di \texttt{PEER\_2} si svolge come segue:
       \texttt{PEER\_1};
 \item \texttt{PEER\_2} si connette direttamente a \texttt{PEER\_1}, richiede
       \texttt{R0} e ne riceve il contenuto;
-\item \texttt{PEER\_2} comunica all'aggregatore l'esito positivo del download, e
-      l'aggregatore libera il token di \texttt{PEER\_1}.
+\item \texttt{PEER\_2} comunica all'aggregatore l'esito positivo del download;
+      l'aggregatore aggiunge \texttt{PEER\_2} ai possessori di \texttt{R0} e libera
+      il token di \texttt{PEER\_1}.
 \end{enumerate}
 
 Se durante il download anche \texttt{PEER\_3} richiede \texttt{R0}, l'aggregatore
 trova un solo possessore, il cui token è occupato: la richiesta di \texttt{PEER\_3}
-non viene rifiutata, ma resta in attesa. Al passo 5, quando il token di
-\texttt{PEER\_1} viene liberato, l'aggregatore lo assegna alla richiesta di
-\texttt{PEER\_3}, che riceve l'indirizzo di \texttt{PEER\_1} e procede allo stesso
-modo.
+non viene rifiutata, ma resta in attesa. Al passo 5 la richiesta si sblocca:
+\texttt{R0} ha ora due possessori, \texttt{PEER\_1} e \texttt{PEER\_2}, e
+l'aggregatore assegna a \texttt{PEER\_3} uno dei due con il token libero (nello
+schema \texttt{PEER\_1}); \texttt{PEER\_3} ne riceve l'indirizzo e procede allo
+stesso modo.
 
 Lo schema seguente riporta lo stesso scenario sotto forma di diagramma di sequenza,
 evidenziando l'ordine temporale dei messaggi scambiati tra i nodi e l'aggregatore.
@@ -226,22 +229,25 @@ condivisa e il registro dei download sono realizzati da \texttt{ResourceTable} e
 \paragraph{\texttt{Aggregator}.} Contiene il metodo \texttt{main}, eseguito nel
 thread principale creato dalla JVM. Il metodo verifica che sia stato indicato un
 unico argomento e che si tratti di una porta valida, apre il \texttt{ServerSocket}
-e crea l'unica istanza della tabella. Avvia poi il thread della console e resta in
-un ciclo di \texttt{accept()}: per ogni connessione accettata crea un
-\texttt{ClientHandler} e lo esegue in un nuovo thread. Il ciclo termina solo quando
-la console chiude il \texttt{ServerSocket} con il comando \texttt{quit}. Se la porta
-non è valida o è già occupata, l'aggregatore stampa un messaggio di errore e non
-avvia la console.
+e crea l'unica istanza della tabella e del registro dei download. Avvia poi il
+thread della console e resta in un ciclo di \texttt{accept()}: per ogni connessione
+accettata crea un \texttt{ClientHandler} e lo esegue in un nuovo thread. Il ciclo
+termina solo quando la console chiude il \texttt{ServerSocket} con il comando
+\texttt{quit}. Se la porta non è valida o è già occupata, l'aggregatore stampa un
+messaggio di errore e non avvia la console.
 
 \paragraph{\texttt{ClientHandler}.} Rappresenta la sessione di un nodo sensore e
-implementa \texttt{Runnable}. Riceve nel costruttore il socket della connessione e
-la tabella condivisa, e mantiene tre campi che descrivono lo stato della sessione:
+implementa \texttt{Runnable}. Riceve nel costruttore il socket della connessione,
+la tabella condivisa e il registro dei download, e mantiene quattro campi che
+descrivono lo stato della sessione:
 \begin{itemize}
 \item \texttt{peerId}, l'identificativo assegnato al nodo, \texttt{null} finché il
       nodo non si registra;
 \item \texttt{tokenPeer} e \texttt{tokenResource}, il nodo di cui la sessione
       possiede il token di accesso e la rilevazione in corso di download,
-      entrambi \texttt{null} se non c'è un download in corso.
+      entrambi \texttt{null} se non c'è un download in corso;
+\item \texttt{tokenTime}, l'ora in cui la sessione ha ottenuto il token, riportata
+      nella voce del registro dei download.
 \end{itemize}
 Questi campi sono letti e scritti soltanto dal thread della sessione, quindi non
 richiedono sincronizzazione. Il metodo \texttt{run} legge le richieste una riga
@@ -314,7 +320,8 @@ cui scaricare.
 in un thread separato. Legge i comandi dall'input standard e usa la stessa istanza
 della tabella delle sessioni: \texttt{listdata} legge le rilevazioni dalla tabella,
 \texttt{quit} chiude il \texttt{ServerSocket} e \texttt{log} legge il registro dei
-download.
+download. Contiene inoltre il metodo statico \texttt{printAsync}, con cui gli altri
+thread stampano i propri messaggi senza sovrapporli al prompt della console.
 
 \paragraph{\texttt{DownloadLog}, \texttt{DownloadRecord} e
 \texttt{DownloadOutcome}.} Realizzano il registro dei download. \texttt{DownloadLog}
@@ -322,10 +329,14 @@ download.
 offre due metodi sincronizzati: uno aggiunge una voce, l'altro restituisce una copia
 immutabile della lista. Ogni voce è un \texttt{record} \texttt{DownloadRecord} con
 ora, rilevazione, nodo sorgente, nodo destinatario ed esito, e l'esito è uno dei
-valori dell'enumerazione \texttt{DownloadOutcome}: \texttt{SUCCESS},
-\texttt{FAILED} o \texttt{INTERRUPTED}. Una voce viene aggiunta una sola volta, a
-download concluso, dalla sessione che possedeva il token.
-% DA FARE: verificare classi, metodi ed esiti quando il comando log è completato
+valori dell'enumerazione \texttt{DownloadOutcome}. Una voce viene aggiunta una sola
+volta, a download concluso, dalla sessione che possedeva il token: con esito
+\texttt{SUCCESS} quando il nodo comunica la riuscita del download, \texttt{FAILED}
+quando ne comunica il fallimento, \texttt{INTERRUPTED} quando la sessione termina
+mentre possiede ancora il token. L'ora è quella in cui la sessione ha ottenuto il
+token, mentre le voci compaiono nell'ordine in cui i download si concludono. Le
+richieste che terminano con \texttt{NOT\_AVAILABLE} non vengono registrate, perché
+non hanno un nodo sorgente.
 
 \paragraph{Classi condivise.} Il package \texttt{shared} contiene la classe
 \texttt{Message}, che rappresenta sia le richieste sia le risposte, e le
@@ -427,17 +438,25 @@ all'aggregatore informazioni che non possiede. Se tutti i possessori collegati
 hanno il token occupato, la sessione resta in attesa all'interno di
 \texttt{acquireToken}; se nessun altro possessore è collegato, il metodo restituisce
 \texttt{null} e la sessione risponde \texttt{NOT\_AVAILABLE}. Negli altri casi la
-sessione salva nei propri campi il nodo e la rilevazione e risponde con indirizzo e
-porta del nodo scelto.
+sessione salva nei propri campi il nodo, la rilevazione e l'ora, e risponde con
+indirizzo e porta del nodo scelto.
 
-\paragraph{Download riuscito.} La sessione libera il token del nodo sorgente con
-\texttt{releaseToken}, azzera il proprio stato del download e risponde \texttt{OK}.
+\paragraph{Download riuscito.} Il nodo che ha scaricato possiede ora una nuova
+rilevazione, e la traccia richiede che ogni nuova rilevazione di un nodo sia
+notificata all'aggregatore. Per questo la sessione aggiunge il nodo ai possessori
+della rilevazione con \texttt{addResource}, libera il token del nodo sorgente con
+\texttt{releaseToken}, aggiunge la voce al registro dei download, azzera il proprio
+stato del download e risponde \texttt{OK}. Da quel momento il nodo può essere
+proposto come sorgente della stessa rilevazione. Abbiamo scartato l'alternativa in
+cui il nodo, dopo aver comunicato l'esito, invia anche una normale notifica di nuova
+rilevazione: richiederebbe un messaggio in più per un'informazione che la sessione
+conosce già, perché ha salvato la rilevazione quando ha assegnato il token.
 
 \paragraph{Download fallito.} La sessione rimuove il nodo sorgente dai possessori
-della rilevazione con \texttt{removeEntry}, ne libera il token e ripete la scelta
-per la stessa rilevazione, rispondendo come per una richiesta di download. Il
-ciclo previsto dalla traccia termina quando un download riesce oppure quando
-l'aggregatore risponde \texttt{NOT\_AVAILABLE}.
+della rilevazione con \texttt{removeEntry}, ne libera il token, aggiunge la voce al
+registro dei download e ripete la scelta per la stessa rilevazione, rispondendo come
+per una richiesta di download. Il ciclo previsto dalla traccia termina quando un
+download riesce oppure quando l'aggregatore risponde \texttt{NOT\_AVAILABLE}.
 
 \paragraph{Uscita.} La sessione segna il nodo come non disponibile con
 \texttt{disconnect}, risponde \texttt{OK} e termina. Le rilevazioni del nodo
@@ -447,9 +466,8 @@ proposte per i download.
 \paragraph{Comandi della console.} \texttt{listdata} ottiene la stessa copia
 restituita alle sessioni e la stampa con una riga per rilevazione;
 \texttt{quit} chiude il \texttt{ServerSocket}, provocando l'arresto
-dell'aggregatore; \texttt{log} stampa una riga per ogni voce del registro dei
-download.
-% DA FARE: completare log quando il comando è implementato
+dell'aggregatore; \texttt{log} ottiene una copia del registro dei download e la
+stampa con una riga per ogni voce.
 
 \subsection{Classi del nodo sensore}
 
@@ -482,8 +500,8 @@ riferimenti condivisi tra i thread, in particolare il \texttt{Socket} verso
 l'aggregatore, l'istanza di \texttt{DataHandler} e tre barriere di sincronizzazione
 di tipo \texttt{CountDownLatch} inizializzate a 1: \texttt{serverAvailableLatch},
 \texttt{initLatch} e \texttt{firstResourcesLatch}. Queste barriere garantiscono che
-l'avvio avvenga nel corretto ordine temporale, assicurando che il server 
-peer-to-peer sia pronto prima di registrarne la porta sull'aggregatore, e che la 
+l'avvio avvenga nel corretto ordine temporale, assicurando che il server
+peer-to-peer sia pronto prima di registrarne la porta sull'aggregatore, e che la
 registrazione si concluda prima di inviare le rilevazioni locali.
 
 \paragraph{\texttt{InputHandler}.} Implementa \texttt{Runnable} e gestisce il canale
