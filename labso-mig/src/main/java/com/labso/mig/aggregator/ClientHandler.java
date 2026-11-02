@@ -268,13 +268,15 @@ public class ClientHandler implements Runnable {
         proposePeer(type, resourceName, out); 
     }
     
-    /** Chiude un download riuscito: rilascia il token del peer sorgente */
+    /** Chiude un download riuscito: chi ha scaricato diventa possessore della rilevazione
+     * e il token del peer sorgente viene rilasciato */
     private void handleDownloadDone(PrintWriter out){
         RequestType type = RequestType.DOWNLOAD_DONE; 
         if (tokenPeer == null){
             sendError(out, type, "No download in progress");
             return;  
         }
+        table.addResource(peerId, tokenResource);
         table.releaseToken(tokenPeer.id());
 
         log.add(new DownloadRecord(tokenTime, tokenResource, tokenPeer.id(), peerId, DownloadOutcome.SUCCESS));
