@@ -88,4 +88,9 @@ public class AggregatorConsole implements Runnable {
         }
     }
 
+    /** Stampa un messaggio arrivato mentre la console aspetta un comando, poi ripropone il prompt */
+    static void printAsync(String message){
+        System.out.print("\n" + message + "\n> ");
+    }
+    
 }
