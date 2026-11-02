@@ -118,12 +118,12 @@ public class ClientHandler implements Runnable {
                     }
                 } catch (IllegalArgumentException e){
                     // Errore interno della tabella: lo segnaliamo e la sessione continua
-                    System.out.println("Internal error: " + e); 
+                    AggregatorConsole.printAsync("Internal error: " + e); 
                     sendError(out, type, "Internal error"); 
                 }
             }
         } catch (IOException e){
-            System.out.println("Connection error: " + e);
+            AggregatorConsole.printAsync("Connection error: " + e);
         } finally {
             if (tokenPeer != null){
                 log.add(new DownloadRecord(tokenTime, tokenResource, tokenPeer.id(), peerId, DownloadOutcome.INTERRUPTED));
@@ -133,7 +133,7 @@ public class ClientHandler implements Runnable {
                 table.disconnect(peerId);
             }
         }
-        System.out.println(this.socket.getInetAddress() + " disconnected");
+        AggregatorConsole.printAsync(this.socket.getInetAddress() + " disconnected");
     }
 
     /** Registra il peer della sessione e gli comunica il suo id */
@@ -268,13 +268,15 @@ public class ClientHandler implements Runnable {
         proposePeer(type, resourceName, out); 
     }
     
-    /** Chiude un download riuscito: rilascia il token del peer sorgente */
+    /** Chiude un download riuscito: chi ha scaricato diventa possessore della rilevazione
+     * e il token del peer sorgente viene rilasciato */
     private void handleDownloadDone(PrintWriter out){
         RequestType type = RequestType.DOWNLOAD_DONE; 
         if (tokenPeer == null){
             sendError(out, type, "No download in progress");
             return;  
         }
+        table.addResource(peerId, tokenResource);
         table.releaseToken(tokenPeer.id());
 
         log.add(new DownloadRecord(tokenTime, tokenResource, tokenPeer.id(), peerId, DownloadOutcome.SUCCESS));
