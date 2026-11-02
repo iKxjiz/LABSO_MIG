@@ -227,11 +227,15 @@ mentre quello interessato continuerebbe a dormire.
 suo token è occupato dal download di \texttt{PEER\_2}. Anche \texttt{PEER\_3} e
 \texttt{PEER\_4} chiedono \texttt{R0}: le loro sessioni trovano un possessore
 collegato ma occupato e chiamano \texttt{wait()}. Quando \texttt{PEER\_2} comunica
-la fine del download, \texttt{releaseToken} libera il token e chiama
-\texttt{notifyAll()}. Entrambe le sessioni si risvegliano, ma una sola alla volta
-può riacquisire il lock: la prima trova il token libero e lo occupa; la seconda,
-ricontrollando la condizione nel \texttt{while}, trova il token di nuovo occupato e
-torna in attesa.
+la fine del download, la sua sessione aggiunge \texttt{PEER\_2} ai possessori di
+\texttt{R0} e poi libera il token di \texttt{PEER\_1}: entrambe le operazioni
+chiamano \texttt{notifyAll()}. Le due sessioni in attesa si risvegliano, ma una
+sola alla volta può riacquisire il lock, e ciascuna ricontrolla la condizione nel
+\texttt{while}. La prima trova un possessore con il token libero e lo occupa; la
+seconda, se nel frattempo non se n'è liberato un altro, trova i token di nuovo
+occupati e torna in attesa fino alla notifica successiva. Quale sessione ottiene
+quale nodo dipende dall'ordine in cui riacquisiscono il lock, ma alla fine entrambe
+ottengono un token, e nessuna lo ottiene mentre è occupato.
 
 \paragraph{L'ordine delle operazioni dopo un download fallito.} La sessione prima
 rimuove il nodo dai possessori e poi ne rilascia il token. Con l'ordine inverso,
@@ -258,21 +262,20 @@ scorrerla, e una lista \texttt{ArrayList} modificata da un'altra sessione durant
 copia darebbe una copia incoerente. La copia è immutabile e
 contiene \texttt{record} immutabili, quindi la console la usa fuori dal lock.
 Abbiamo tenuto il registro separato dalla tabella perché le due strutture non hanno
-operazioni da rendere atomiche insieme: la sessione aggiorna prima la tabella e poi
-il registro, senza mai tenere i due lock contemporaneamente, quindi non può
-verificarsi un deadlock.
-% DA FARE: verificare quando il comando log è completato
+operazioni da rendere atomiche insieme: la sessione chiama i due monitor uno dopo
+l'altro, mai uno dall'interno dell'altro, quindi nessun thread tiene i due lock
+contemporaneamente e non può verificarsi un deadlock.
 
 \subsubsection{La console e l'output concorrente}
 
 Il thread principale è bloccato nella chiamata \texttt{accept()} in attesa di nuove
 connessioni, quindi non può leggere i comandi dell'utente. Per questo la console è
 un thread separato, come richiede anche la traccia, secondo cui la sessione
-interattiva non deve interrompere il funzionamento in rete. 
-Anche gli altri thread stampano sull'output standard, ad 
-esempio quando un nodo si collega o si disconnette: una singola stampa è atomica, 
-ma tra due righe di un elenco potrebbe inserirsi la stampa di un altro thread. 
-Per questo la console costruisce l'intero output di un comando in uno 
+interattiva non deve interrompere il funzionamento in rete.
+Anche gli altri thread stampano sull'output standard, ad
+esempio quando un nodo si collega o si disconnette: una singola stampa è atomica,
+ma tra due righe di un elenco potrebbe inserirsi la stampa di un altro thread.
+Per questo la console costruisce l'intero output di un comando in uno
 \texttt{StringBuilder} e lo stampa con un'unica chiamata.
 
 \subsection{Problemi legati al modello client-server}
@@ -324,7 +327,8 @@ senza alcuna aggiunta \\
 indirizzo e porta \\
 \texttt{DOWNLOAD\_REQUEST} & nome & dopo un'eventuale attesa, \texttt{OK} con il
 nodo da cui scaricare, oppure \texttt{NOT\_AVAILABLE} \\
-\texttt{DOWNLOAD\_DONE} & --- & \texttt{OK}; il token viene liberato \\
+\texttt{DOWNLOAD\_DONE} & --- & \texttt{OK}; il nodo diventa possessore della
+rilevazione e il token viene liberato \\
 \texttt{DOWNLOAD\_FAILED} & --- & come \texttt{DOWNLOAD\_REQUEST}, dopo aver rimosso
 il nodo che ha fallito \\
 \texttt{QUIT} & --- & \texttt{OK}, poi la connessione viene chiusa \\
@@ -406,10 +410,11 @@ Se il nodo termina mentre la sua sessione è in attesa di un token, la sessione 
 ne accorge solo al risveglio: ottiene il token, la risposta si perde, la lettura
 successiva trova la connessione chiusa e il blocco \texttt{finally} rilascia il
 token. Se invece termina il nodo sorgente di un download, la sua sessione lo
-segna come non disponibile, quindi non viene più proposto ad altri nodi.
-% DA FARE: verificare con Gabriele che il nodo che stava scaricando comunichi
-% il fallimento quando il nodo sorgente non risponde; se sì, aggiungere che
-% l'aggregatore propone un altro possessore
+segna come non disponibile, quindi non viene più proposto ad altri nodi. Il nodo
+che stava scaricando da esso non riesce a connettersi, oppure vede la connessione
+chiudersi senza ricevere la rilevazione: in entrambi i casi comunica il fallimento
+del download, e l'aggregatore rimuove il nodo sorgente dai possessori e propone un
+altro possessore, se esiste.
 
 \paragraph{Errori interni.} Abbiamo distinto due categorie di errori. Gli esiti
 normali del protocollo, come un nome non valido o una rilevazione non disponibile,
