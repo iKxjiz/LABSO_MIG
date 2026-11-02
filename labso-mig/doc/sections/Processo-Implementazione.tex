@@ -560,18 +560,22 @@ quale verrano citati i codici dei task assegnati a ciascuno, consultabili agli a
 %DA FARE: (tutti), controllare che gli allegati siano ancora a questi numeri alla fine
 
 \subsubsection{Moiz Ahmad}
-Moiz si è occupato quasi interamente della realizzazione dell'Aggregatore, completando i
-requisiti da AGG-01 ad AGG-11. Le sue responsabilità hanno incluso:
+Moiz si è occupato della progettazione e della realizzazione dell'aggregatore, in
+particolare della gestione della concorrenza, della comunicazione con i nodi sensore
+e del protocollo dei messaggi, implementando i requisiti da AGG-01 ad AGG-11. 
+Le sue responsabilità hanno incluso:
 \begin{itemize}
-\item L'implementazione del server multithread (classi \texttt{Aggregator} e \texttt{ClientHandler})
-per l'accettazione concorrente delle connessioni.
-\item La creazione della \texttt{ResourceTable}, la struttura dati centrale per mappare globalmente le 
-risorse, assicurando la corretta sincronizzazione e l'accesso in mutua esclusione.
-\item Lo sviluppo del protocollo di comunicazione: registrazione dei peer, aggiornamento 
-dinamico (\texttt{add}), interrogazione della rete (\texttt{listdata}) e notifica di disconnessione.
-\item La gestione dei token di accesso e della selezione del peer sorgente per il download (incluso
-il protocollo robusto di instradamento in caso di errore).
-\item La CLI interattiva dell'Aggregatore (\texttt{AggregatorConsole}).
+\item Il server multithread (classi \texttt{Aggregator} e \texttt{ClientHandler}),
+con un thread dedicato a ciascun nodo collegato.
+\item La \texttt{ResourceTable}, la tabella condivisa delle rilevazioni, accessibile
+in mutua esclusione.
+\item Il formato dei messaggi tra nodi sensore e aggregatore, concordato con Ivan, e
+la gestione di registrazione, aggiunta delle rilevazioni, interrogazione della rete
+e disconnessione.
+\item I token di accesso, la scelta del nodo sorgente e il download robusto in caso
+di tentativo fallito.
+\item La console dell'aggregatore (\texttt{AggregatorConsole}) con i comandi
+\texttt{listdata} e \texttt{quit}.
 \end{itemize}
 
 \subsubsection{Gabriele Medas}
