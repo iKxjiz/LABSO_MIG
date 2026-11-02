@@ -41,7 +41,7 @@ public class Aggregator {
                     }
                     throw e; 
                 }
-                System.out.println(socket.getInetAddress() + " connected");
+                AggregatorConsole.printAsync(socket.getInetAddress() + " connected");
                 Thread clientHandler = new Thread(new ClientHandler(socket, table, log));
                 clientHandler.setDaemon(true);
                 clientHandler.start();
