@@ -234,9 +234,9 @@ public class AggregatorReceiver implements Runnable {
             if (p2pIn.hasNextLine()) {
                 String downloadedContent = p2pIn.nextLine();
                 
-                // Opzionale: gestisci il caso in cui il peer risponda che la risorsa non è più presente
-                if (downloadedContent.equals("NOT_FOUND") || downloadedContent.isBlank()) {
-                    throw new IOException("The target peer no longer has the resource.");
+                // Una riga vuota non è una rilevazione valida: la trattiamo come download fallito
+                if (downloadedContent.isBlank()) {
+                    throw new IOException("The peer sent no data.");
                 }
 
                 // Salvataggio Locale
