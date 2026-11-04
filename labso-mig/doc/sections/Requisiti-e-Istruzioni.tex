@@ -198,14 +198,72 @@ Resource(s) successfully saved locally
 Resource added to both Aggregator and Peer successfully
 \end{lstlisting}
 
-\paragraph{\texttt{download}.} % (Gabriele)
+\paragraph{\texttt{listpeers}.} Elenca gli altri nodi sensore collegati
+all'aggregatore, con identificativo, indirizzo e porta del loro server. Il comando
+realizza la funzionalità, richiesta dalla traccia, di ottenere la lista degli altri
+nodi sensore attivi, per la quale la traccia non indica un comando; il nodo che fa
+la richiesta non compare nell'elenco:
+\begin{lstlisting}
+> listpeers
+> Connected peers:
+- PEER_2 (IP: 127.0.0.1, Port: 38105)
+- PEER_3 (IP: 127.0.0.1, Port: 43389)
+\end{lstlisting}
+Se non ci sono altri nodi collegati viene stampato il messaggio
+\texttt{No other peers connected to the network.}
 
-\paragraph{\texttt{quit}.} % (Gabriele)
+\paragraph{\texttt{download}.} Il comando \texttt{download <nome>} scarica una
+rilevazione da un altro nodo. Se il nodo la possiede già, lo segnala senza
+contattare l'aggregatore; se il nome manca, mostra la sintassi corretta:
+\begin{lstlisting}
+> download co2_serra
+This measurement is already possessed locally.
+> download
+Incorrect command usage.
+Usage: download <resource name>
+\end{lstlisting}
+Altrimenti il nodo chiede all'aggregatore da quale nodo scaricare la rilevazione,
+si collega a quel nodo, riceve il contenuto, lo salva nel proprio archivio e
+comunica all'aggregatore la riuscita del download. Da quel momento il nodo compare
+tra i possessori della rilevazione:
+\begin{lstlisting}
+> download co2_bagno
+Request sent to aggregator, waiting for download token...
+>
+Token received. Connecting to PEER_10...
+>
+Connected to PEER_10. Requesting data...
+>
+Resource downloaded and saved successfully.
+>
+Token released. Download completed.
+\end{lstlisting}
+Se tutti i possessori della rilevazione stanno già servendo un altro download, la
+richiesta resta in attesa e i messaggi successivi compaiono quando uno di essi si
+libera. Se il nodo indicato non possiede più la rilevazione, il nodo lo comunica
+all'aggregatore e riprova con il nodo proposto al suo posto; se nessun nodo
+collegato possiede la rilevazione, il download termina:
+\begin{lstlisting}
+> download rilevazione_assente
+Request sent to aggregator, waiting for download token...
+>
+Download cancelled: no available peer has this resource.
+\end{lstlisting}
 
-\paragraph{\texttt{listpeers}.} <placeholder>
-%Per listpeers spiegare che è la funzionalità
-% "lista degli altri nodi sensore attivi" richiesta dalla traccia, che non ha un
-% comando tra quelli elencati (Gabriele)
+\paragraph{\texttt{quit}.} Comunica all'aggregatore la disconnessione del nodo e ne
+avvia la terminazione controllata. Le rilevazioni del nodo restano nella tabella
+dell'aggregatore, ma non vengono più proposte agli altri nodi. Ricevuta la conferma
+dell'aggregatore, i thread del nodo terminano uno dopo l'altro e il programma si
+chiude:
+\begin{lstlisting}
+> quit
+Sender closed.
+
+Disconnection confirmed by the Aggregator. Shutting down...
+>
+Receiver closed.
+Socket closed.
+\end{lstlisting}
 
 Un comando non riconosciuto viene segnalato senza interrompere la console:
 \begin{lstlisting}
