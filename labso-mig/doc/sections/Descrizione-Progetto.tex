@@ -74,10 +74,12 @@ nodi: si limita a rispondere alle richieste che riceve.
 
 \paragraph{Nodo sensore -- nodo sensore.} Questa connessione viene aperta dal nodo che
 intende scaricare una rilevazione verso il \texttt{ServerSocket} del nodo indicato
-dall'aggregatore, ed è dedicata al trasferimento di quella rilevazione.
-% DA FARE: manca la durata della connessione tra nodi sensore (chiusa al termine di
-% ogni download?) e cosa succede se il nodo non ha più la rilevazione; dipende dal
-% protocollo che sta definendo Gabriele
+dall'aggregatore, ed è dedicata al trasferimento di quella sola rilevazione: al
+termine del trasferimento viene chiusa da entrambi i lati, e ogni download successivo
+apre una nuova connessione. Se il nodo contattato non è raggiungibile, oppure chiude
+la connessione senza inviare il contenuto perché non possiede più la rilevazione, il
+nodo che scarica considera il download fallito e lo comunica all'aggregatore, che
+propone un altro possessore, se esiste.
 
 \subsection{Informazioni scambiate}
 
@@ -104,10 +106,16 @@ richiesta; ogni risposta dell'aggregatore ne riporta l'esito.
       proposte agli altri nodi.
 \end{itemize}
 
-Tra due nodi sensore transitano invece la richiesta di una rilevazione e la risposta
-con il suo contenuto.
-% DA FARE: manca il protocollo tra nodi sensore (cosa invia chi scarica, cosa
-% risponde il nodo se la rilevazione non è più presente); lo sta definendo Gabriele
+Tra due nodi sensore, invece, i messaggi sono semplici righe di testo. Il nodo che
+scarica invia il nome della rilevazione; il nodo contattato la cerca nel proprio
+archivio e, se la possiede, risponde con il suo contenuto, altrimenti chiude la
+connessione senza rispondere. Ad esempio, per la rilevazione \texttt{co2\_serra}:
+\begin{lstlisting}
+-> co2_serra
+<- co2 1168 ppm
+\end{lstlisting}
+dove \texttt{->} indica la richiesta del nodo che scarica e \texttt{<-} la risposta
+del nodo contattato.
 
 \subsection{Struttura dell'aggregatore}
 
@@ -467,8 +475,6 @@ stampa con una riga per ogni voce.
 \slideimg[0.85\textwidth]{peer-classi}{Classi del peer e relazioni
 tra loro}
 
-% DA FARE (Gabriele) BISOGNA INSERIRE IL CICLO DI GRACEFUL EXIT NELLE VARIE CLASSI
-
 Il nodo sensore è contenuto nel package \texttt{com.labso.mig.client}. La comunicazione
 persistente con l'aggregatore è suddivisa su due thread distinti che condividono lo
 stesso socket: \texttt{InputHandler} si occupa dell'invio delle richieste e della
@@ -546,11 +552,41 @@ Durante l'inizializzazione (\texttt{initialize}), la classe valida l'identificat
 tramite il metodo \texttt{fileChecker} (prevenendo \emph{path traversal}) e crea o
 carica il file \texttt{PEER\_X.json} associato al nodo.
 
-% \paragraph{\texttt{PeerServer} e \texttt{PeerRequestHandler}.}
-% DA FARE: completare la documentazione quando queste classi saranno implementate.
-% Al momento PeerServer e PeerRequestHandler implementano Runnable ma sono strutture
-% vuote in attesa della definizione del server locale e del protocollo di 
-% trasferimento P2P.
+\paragraph{\texttt{PeerServer}.} Implementa \texttt{Runnable} ed è eseguito in un
+thread dedicato, così che il nodo possa fornire le proprie rilevazioni agli altri
+nodi mentre l'utente usa la console e mentre comunica con l'aggregatore. All'avvio
+apre un \texttt{ServerSocket} sulla porta \texttt{0}, che chiede al sistema
+operativo una porta libera, e comunica la porta ottenuta a \texttt{InputHandler},
+che la inserisce nella richiesta di registrazione; poi decrementa
+\texttt{serverAvailableLatch}, sbloccando l'avvio del nodo. Resta quindi in un ciclo
+di \texttt{accept()}: per ogni connessione accettata crea un
+\texttt{PeerRequestHandler} e ne esegue il metodo \texttt{run} direttamente, nel
+proprio thread, prima di accettare la connessione successiva. In questo modo il nodo
+serve una sola richiesta alla volta, mentre le altre restano in attesa nella coda
+delle connessioni del \texttt{ServerSocket}. Il metodo \texttt{stopServer} chiude il
+\texttt{ServerSocket} e viene usato durante la terminazione del nodo per sbloccare
+la chiamata \texttt{accept()}.
+
+\paragraph{\texttt{PeerRequestHandler}.} Gestisce una singola richiesta di un altro
+nodo. Legge dalla connessione il nome della rilevazione richiesta e ne recupera il
+contenuto dal \texttt{DataHandler} con \texttt{getMeasurement}, che acquisisce il
+lock in lettura: la lettura può quindi avvenire mentre la console consulta
+l'archivio, ma non mentre un'aggiunta lo sta modificando. Se la rilevazione è
+presente ne invia il contenuto, altrimenti non invia nulla; in entrambi i casi chiude
+la connessione nel blocco \texttt{finally}. La classe implementa \texttt{Runnable},
+ma non viene eseguita in un thread separato: è \texttt{PeerServer} a chiamarne il
+metodo \texttt{run}.
+
+\paragraph{Terminazione controllata.} Con il comando \texttt{quit},
+\texttt{InputHandler} invia la richiesta \texttt{QUIT} all'aggregatore ed esce dal
+ciclo di lettura dei comandi; \texttt{AggregatorReceiver} termina quando riceve la
+conferma. Il thread principale del \texttt{Client}, in attesa della fine di questi due
+thread tramite \texttt{join()}, chiude allora il \texttt{ServerSocket} del nodo: la
+chiamata \texttt{accept()} di \texttt{PeerServer} si sblocca con un'eccezione e il
+thread termina. Dopo averne atteso la fine con \texttt{join()}, il thread principale
+chiude il socket verso l'aggregatore. Se in quel momento \texttt{PeerServer} sta
+servendo una richiesta, la porta a termine prima di uscire, perché la chiusura del
+\texttt{ServerSocket} non interrompe le connessioni già accettate.
 
 \subsubsection{Gestione dei comandi nel nodo sensore}
 
@@ -566,8 +602,17 @@ inseriti dall'utente da console:
       parti, salva subito la coppia nel \texttt{DataHandler} aggiornando il file JSON
       locale e invia all'aggregatore una richiesta \texttt{ADD\_RESOURCE} contenente
       soltanto il nome.
-% \item \textbf{\texttt{download <nome>}}:
-%       DA FARE: dettagliare il flusso lato client quando handleDownload è completato.
+\item \textbf{\texttt{download <nome>}}: se il nodo possiede già la rilevazione lo
+      segnala senza contattare l'aggregatore; altrimenti salva il nome nel
+      \texttt{DataHandler} come download in corso e invia all'aggregatore una
+      richiesta \texttt{DOWNLOAD\_REQUEST}. Il resto della procedura, cioè l'attesa
+      del token, il trasferimento dal nodo indicato e la comunicazione dell'esito, è
+      svolto da \texttt{AggregatorReceiver} quando arriva la risposta.
+\item \textbf{\texttt{listpeers}}: invia all'aggregatore una richiesta
+      \texttt{LIST\_PEERS}; \texttt{AggregatorReceiver} stampa poi gli altri nodi
+      collegati, con identificativo, indirizzo e porta. Il comando realizza la
+      funzionalità richiesta dalla traccia di ottenere la lista degli altri nodi
+      sensore attivi, per la quale la traccia non indica un comando.
 \item \textbf{\texttt{quit}}: invia la richiesta di disconnessione all'aggregatore
       ed esce dal ciclo di lettura della console, portando alla chiusura del nodo.
 \end{itemize}
