@@ -73,8 +73,19 @@ due lock coordinati:
     L'acquisizione di questo lock sospende temporaneamente tutte le altre operazioni (sia di lettura che di scrittura) 
     fino al completamento e rilascio, garantendo la totale consistenza dell'archivio.
 \end{itemize}
-% DA FARE: i problemi di concorrenza del nodo sensore (una richiesta alla volta sul server
-% del nodo) -> manca la prte di Gabriele.
+\subsubsection{Peer: Una richiesta alla volta sul server P2P}
+
+La traccia richiede che un nodo sensore serva una sola richiesta alla volta e che le
+altre richieste rivolte allo stesso nodo restino in attesa, senza terminare con un
+errore. Il vincolo è garantito a due livelli. Il primo è il token di accesso gestito
+dall'aggregatore, descritto nella parte sull'aggregatore: finché un nodo sta servendo
+un download, l'aggregatore non lo propone ad altri, e le loro richieste attendono
+nell'aggregatore senza arrivare al nodo. Il secondo è il server del nodo stesso:
+\texttt{PeerServer} accetta una connessione, la serve fino in fondo eseguendo il
+metodo \texttt{run} di \texttt{PeerRequestHandler} nel proprio thread, e solo dopo
+torna alla chiamata \texttt{accept()}. Una connessione che arriva mentre il server ne
+sta servendo un'altra resta nella coda delle connessioni del \texttt{ServerSocket} e
+viene servita appena il server si libera, invece di essere rifiutata.
 
 \subsubsection{Aggregatore: Thread e risorse condivise}
 
@@ -342,8 +353,37 @@ Per questo la console costruisce l'intero output di un comando in uno
 
 \subsection{Problemi legati al modello client-server}
 
-% DA FARE: il protocollo tra nodi sensore e la gestione lato client delle
-% connessioni li descrive Gabriele
+\subsubsection{Peer: Protocollo tra nodi sensore}
+
+Tra due nodi sensore viaggia un solo tipo di richiesta, il nome di una rilevazione,
+e la risposta ha un solo esito da distinguere: il contenuto arriva oppure no. Per
+questo abbiamo usato semplici righe di testo invece del JSON adottato con
+l'aggregatore. Chi scarica invia il nome su una riga; il nodo contattato risponde con
+il contenuto su una riga oppure, se non possiede più la rilevazione, chiude la
+connessione senza rispondere. Il nome è una sola parola e il contenuto, inserito con
+il comando \texttt{add} o letto dall'archivio, sta sempre su una riga, quindi la fine
+della riga delimita il messaggio come nel protocollo con l'aggregatore.
+
+\subsubsection{Peer: Connessioni tra nodi e gestione del download}
+
+Ogni download apre una nuova connessione verso il nodo indicato dall'aggregatore,
+usata per un solo trasferimento e chiusa da entrambi i lati al termine: da chi
+scarica con un blocco \texttt{try-with-resources}, dal nodo contattato nel blocco
+\texttt{finally} di \texttt{PeerRequestHandler}.
+
+Il download è eseguito dal thread \texttt{AggregatorReceiver}, lo stesso che riceve
+dall'aggregatore il nodo da cui scaricare. Se la connessione non si apre, perché il
+nodo non è più raggiungibile, oppure si chiude senza che arrivi il contenuto, il
+thread comunica all'aggregatore il fallimento e gestisce la risposta successiva
+allo stesso modo, finché il download riesce o la rilevazione risulta non
+disponibile. Se invece il contenuto arriva, il thread lo salva nell'archivio locale
+e comunica all'aggregatore la riuscita del download.
+
+Mentre esegue il download, \texttt{AggregatorReceiver} non legge altre risposte
+dell'aggregatore. È accettabile per due motivi: le risposte restano nel buffer del
+socket e vengono lette subito dopo, nello stesso ordine delle richieste; e un nodo
+ha al massimo un download in corso, perché l'aggregatore rifiuta una seconda
+richiesta di download nella stessa sessione.
 
 \subsubsection{Formato dei messaggi}
 
