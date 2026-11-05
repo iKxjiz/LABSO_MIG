@@ -463,10 +463,10 @@ Le decisioni importanti, come la divisione dei ruoli o il formato dei messaggi,
 le abbiamo prese e discusse nel gruppo WhatsApp. 
 
 \slideimg[0.85\textwidth]{tabella-aggregatore}{Scheda dell'aggregatore contenente
-la tabella dei task.}
+la tabella dei task.\label{fig:tabella-aggregatore}}
 
 \slideimg[0.85\textwidth]{tabella-peer}{Scheda del peer contenente
-la tabella dei task.}
+la tabella dei task.\label{fig:tabella-peer}}
 
 \subsection{Suddivisione del lavoro tra i membri del gruppo}
 
@@ -476,9 +476,8 @@ facilitare lo sviluppo parallelo, le responsabilità sono state assegnate divide
 il sistema in macro-componenti e isolando specifiche funzionalità e classi.
 
 Di seguito è riportata la suddivisione specifica dei ruoli e dei requisiti, nella
-quale verrano citati i codici dei task assegnati a ciascuno, consultabili agli allegati
-2.1 e 2.2:
-%DA FARE: (tutti), controllare che gli allegati siano ancora a questi numeri alla fine
+quale vengono citati i codici dei task assegnati a ciascuno, consultabili nelle
+figure~\ref{fig:tabella-aggregatore} e~\ref{fig:tabella-peer}:
 
 \subsubsection{Moiz Ahmad}
 Moiz si è occupato della progettazione e della realizzazione dell'aggregatore, in
@@ -508,9 +507,9 @@ Nello specifico, ha sviluppato:
 \item I comandi aggiuntivi per l'Aggregatore, come lo storico dei download (\texttt{log}) e l'elenco
 dei nodi attivi (\texttt{listpeers}).
 \item Il server P2P del nodo sensore (\texttt{PeerServer} e \texttt{PeerRequestHandler}).
-\item L'esecuzione del comando \texttt{download} dal lato client, gestendo la richiesta del token al 
-Master, il download effettivo, la gestione dei fallimenti con richiesta di nodo alternativo (\textit{retry}) 
-e il rilascio del token all'Aggregatore.
+\item L'esecuzione del comando \texttt{download} dal lato client, gestendo la richiesta del token
+all'aggregatore, il download effettivo, la gestione dei fallimenti con richiesta di nodo alternativo (\textit{retry}) 
+e il rilascio del token all'aggregatore.
 \item La gestione della disconnessione controllata del nodo sensore, catturando e gestendo correttamente 
 il comando \texttt{quit}.
 \end{itemize}
