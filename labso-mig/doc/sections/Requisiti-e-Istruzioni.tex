@@ -17,6 +17,20 @@ i seguenti requisiti:
 La traccia indica ``Java SE 26'' come ultima versione LTS, ma Java 26 non è una
 versione LTS: abbiamo quindi adottato Java 25, l'ultima con supporto a lungo termine.
 
+\section{Struttura del progetto}
+Il progetto Maven si trova nella cartella \texttt{labso-mig}:
+\begin{lstlisting}[columns=fixed,keepspaces=true]
+labso-mig/
+|-- pom.xml               # Gson e profili di avvio
+|-- data/client/          # archivi dei nodi (PEER_1..10.json)
++-- src/main/java/com/labso/mig/
+    |-- aggregator/       # aggregatore
+    |-- client/           # nodo sensore
+    +-- shared/           # messaggi usati da entrambi
+        +-- body/         # contenuto dei messaggi
+\end{lstlisting}
+La documentazione è sul branch \texttt{documentazione}, nella cartella \texttt{doc}.
+
 \section{Compilazione}
 Per compilare il sistema, è necessario aprire un terminale o un prompt dei comandi, posizionarsi
 all'interno della directory radice del progetto (quella contenente il file \texttt{pom.xml}) ed
@@ -94,8 +108,15 @@ l'errore.
 Error while connecting to Aggregator: Connection refused
 \end{lstlisting}
 
-% DA FARE: ordine di avvio dei nodi e corrispondenza tra identificativo e
-% archivio delle rilevazioni (a progetto finito, con Ivan)
+Ogni nodo conserva le proprie rilevazioni in \texttt{data/client/PEER\_<n>.json},
+dove \texttt{<n>} è il numero dell'identificativo che riceve dall'aggregatore alla
+registrazione. Se il file non esiste viene creato vuoto, e il nodo parte senza
+rilevazioni, che si aggiungono con \texttt{add}. Per le prove abbiamo preparato
+dieci archivi già popolati, da \texttt{PEER\_1.json} a \texttt{PEER\_10.json}:
+finché sono presenti in \texttt{data/client}, il primo nodo che si registra carica
+il primo, il secondo il secondo e così via, mentre dall'undicesimo in poi i nodi
+partono vuoti. Un nodo riavviato riceve un nuovo identificativo, e quindi un altro
+archivio.
 
 \section{Comandi ed esempi di output}
 
