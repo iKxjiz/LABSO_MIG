@@ -202,6 +202,7 @@ public class AggregatorReceiver implements Runnable {
             
         } else if (responseMessage.getStatus() == Status.NOT_AVAILABLE) {
             printAsync("Download cancelled: no available peer has this resource.");
+            dataHandler.setPendingDownload(null);
         } else {
             String errorMsg = responseMessage.getBody(ErrorBody.class).message();
             printAsyncError("Download request error: " + errorMsg);
