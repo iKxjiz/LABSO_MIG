@@ -7,17 +7,15 @@ Per poter compilare ed eseguire il sistema distribuito, l'ambiente di lavoro dev
 i seguenti requisiti:
 
 \begin{itemize}
-    \item \textbf{Java Development Kit (JDK) 25}: ultima versione LTS disponibile alla data
-    di scrittura.
+    \item \textbf{Java Development Kit (JDK) 25}.
     \item \textbf{Apache Maven}: necessario per automatizzare il processo di build, risolvere
     le dipendenze del progetto ed eseguire i profili preconfigurati. Maven scarica
     automaticamente l'unica libreria esterna, \textbf{Gson} (versione 2.14.0), indicata
     nel \texttt{pom.xml};
 \end{itemize}
 
-La traccia indica ``Java SE 26'' come ultima versione LTS. Java 26, però, non è una
-versione LTS: l'ultima versione con supporto a lungo termine è Java 25. Abbiamo
-quindi adottato Java 25 per tutto il gruppo, fissandola nel \texttt{pom.xml}.
+La traccia indica ``Java SE 26'' come ultima versione LTS, ma Java 26 non è una
+versione LTS: abbiamo quindi adottato Java 25, l'ultima con supporto a lungo termine.
 
 \section{Compilazione}
 Per compilare il sistema, è necessario aprire un terminale o un prompt dei comandi, posizionarsi
@@ -96,15 +94,6 @@ l'errore.
 Error while connecting to Aggregator: Connection refused
 \end{lstlisting}
 
-\subsection{Note per l'esecuzione su una sola macchina}
-
-Aggregatore e nodi sensore possono essere eseguiti sulla stessa macchina, in
-terminali diversi. In questo caso conviene indicare all'avvio del nodo l'indirizzo
-\texttt{127.0.0.1} invece di \texttt{localhost}, ad esempio
-\texttt{-Dexec.args="127.0.0.1 8080"}: con \texttt{localhost} la connessione può
-avvenire in IPv6, e l'aggregatore registra il nodo con l'indirizzo
-\texttt{0:0:0:0:0:0:0:1}, meno leggibile negli elenchi.
-
 % DA FARE: ordine di avvio dei nodi e corrispondenza tra identificativo e
 % archivio delle rilevazioni (a progetto finito, con Ivan)
 
@@ -112,9 +101,8 @@ avvenire in IPv6, e l'aggregatore registra il nodo con l'indirizzo
 
 \subsection{Comandi dell'aggregatore}
 
-\paragraph{\texttt{listdata}.} Elenca le rilevazioni disponibili sulla rete, cioè
-quelle che hanno almeno un possessore collegato, ordinate per nome e con i nodi
-che le possiedono:
+\paragraph{\texttt{listdata}.} Elenca le rilevazioni che hanno almeno un possessore
+collegato, con i nodi che le possiedono:
 \begin{lstlisting}
 > listdata
 Resources:
@@ -122,16 +110,11 @@ Resources:
 - R1: PEER_1
 - R2: PEER_2
 \end{lstlisting}
-Se sulla rete non ci sono rilevazioni disponibili viene stampata soltanto la riga
-\texttt{Resources:}.
-
-\paragraph{\texttt{log}.} Elenca i download conclusi, uno per riga, nell'ordine in
-cui si sono conclusi. Ogni riga riporta l'ora della richiesta, la rilevazione, il
-nodo sorgente, il nodo destinatario e l'esito: \texttt{SUCCESS} se il download è
-riuscito, \texttt{FAILED} se il nodo sorgente non ha fornito la rilevazione,
-\texttt{INTERRUPTED} se il nodo destinatario si è disconnesso prima di comunicare
-l'esito. Nell'esempio, il secondo download di \texttt{R2} è il nuovo tentativo
-proposto dall'aggregatore dopo il fallimento del primo:
+\paragraph{\texttt{log}.} Elenca i download conclusi con ora, rilevazione, nodo
+sorgente, nodo destinatario ed esito: \texttt{SUCCESS}, \texttt{FAILED} se il nodo
+sorgente non ha fornito la rilevazione, \texttt{INTERRUPTED} se il nodo destinatario
+si è disconnesso prima di comunicare l'esito. Nell'esempio, il secondo download di
+\texttt{R2} è il nuovo tentativo dopo il fallimento del primo:
 \begin{lstlisting}
 > log
 Downloads:
@@ -140,10 +123,8 @@ Downloads:
 10:04 R2 from: PEER_4 to: PEER_3 (SUCCESS)
 10:07 R1 from: PEER_1 to: PEER_3 (INTERRUPTED)
 \end{lstlisting}
-Le richieste di una rilevazione che nessun nodo collegato possiede non compaiono. 
 
-\paragraph{\texttt{quit}.} Arresta l'aggregatore: le connessioni dei nodi collegati
-vengono chiuse e il processo termina.
+\paragraph{\texttt{quit}.} Arresta l'aggregatore e chiude le connessioni dei nodi.
 \begin{lstlisting}
 > quit
 Aggregator stopped
