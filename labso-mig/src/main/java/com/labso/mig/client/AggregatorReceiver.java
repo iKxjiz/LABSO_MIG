@@ -77,6 +77,8 @@ public class AggregatorReceiver implements Runnable {
                     case DOWNLOAD_DONE -> {
                         if (responseMessage.getStatus() == Status.OK) {
                             printAsync("Token released. Download completed.");
+                            // Resettiamo il download in sospeso
+                            dataHandler.setPendingDownload(null);
                         }
                     }
                     case QUIT -> {
@@ -243,9 +245,6 @@ public class AggregatorReceiver implements Runnable {
                 // Salvataggio Locale
                 dataHandler.addMeasurement(resourceName, downloadedContent);
                 printAsync("Resource downloaded and saved successfully.");
-                
-                // Resettiamo il download in sospeso
-                dataHandler.setPendingDownload(null);
 
                 // Rilascio del Token (Successo)
                 sendToAggregator(Message.request(RequestType.DOWNLOAD_DONE));
