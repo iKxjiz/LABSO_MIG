@@ -1,0 +1,12 @@
+{
+  "measurements": {
+    "co2_bagno": "co2 1024 ppm",
+    "co2_magazzino": "co2 750 ppm",
+    "pioggia_magazzino": "pioggia 5.6 mm",
+    "pm25_salotto": "pm25 6 ug/m3",
+    "pressione_aula": "pressione 1002 hPa",
+    "pressione_centro": "pressione 990 hPa",
+    "pressione_corridoio": "pressione 1026 hPa",
+    "vento_aula": "vento 10.4 m/s"
+  }
+}

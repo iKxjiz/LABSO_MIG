@@ -1,0 +1,12 @@
+{
+  "measurements": {
+    "co2_magazzino": "co2 511 ppm",
+    "consumo_centro": "consumo 2780 W",
+    "livello_magazzino": "livello 56 %",
+    "pioggia_terrazza": "pioggia 9.6 mm",
+    "pm25_aula": "pm25 9 ug/m3",
+    "pm25_bagno": "pm25 12 ug/m3",
+    "temperatura_centro": "temperatura 22.2 C",
+    "temperatura_serra": "temperatura 23.9 C"
+  }
+}
