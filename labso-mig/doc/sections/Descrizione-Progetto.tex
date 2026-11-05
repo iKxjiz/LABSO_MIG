@@ -15,29 +15,15 @@ e le connessioni tra loro}
 [le etichette sulle connessioni con l'aggregatore sono esempi: ogni nodo sensore
 invia tutti questi messaggi sulla propria connessione.]
 
-Nello schema l'aggregatore occupa la posizione centrale ed è collegato a ciascun nodo
-sensore tramite una connessione dedicata, rappresentata dalle linee continue. Su queste
-connessioni transitano esclusivamente informazioni di controllo: registrazione dei
-nodi, notifica delle rilevazioni, interrogazioni sullo stato della rete ed esito dei
-download. L'aggregatore mantiene l'elenco dei nodi registrati e, per ogni rilevazione,
-l'insieme dei nodi che la possiedono, svolgendo così la funzione di indice della rete.
-Le linee tratteggiate rappresentano invece i download, che avvengono direttamente tra
-due nodi sensore: l'aggregatore indica da quale nodo scaricare, ma non partecipa al
-trasferimento dei dati.
-
-Ne consegue che ciascun nodo sensore ricopre due ruoli distinti, entrambi visibili
-nello schema:
-\begin{itemize}
-\item \textbf{client dell'aggregatore}: stabilisce la connessione all'avvio, si
-    registra, comunica le proprie rilevazioni e interroga l'aggregatore sullo stato
-    della rete;
-\item \textbf{server per gli altri nodi sensore}: dispone di un proprio
-    \texttt{ServerSocket}, in ascolto sulla porta comunicata all'aggregatore durante
-    la registrazione, attraverso il quale fornisce le proprie rilevazioni ai nodi che
-    le richiedono.
-\end{itemize}
-Quando scarica una rilevazione, un nodo sensore agisce a sua volta da client nei
-confronti del nodo che la possiede.
+Nello schema le linee continue sono le connessioni tra l'aggregatore e ciascun nodo
+sensore, su cui transitano solo informazioni di controllo: registrazione, notifica
+delle rilevazioni, interrogazioni sullo stato della rete ed esito dei download. Le
+linee tratteggiate sono i download, che avvengono direttamente tra due nodi:
+l'aggregatore indica da quale nodo scaricare, ma non partecipa al trasferimento.
+Ogni nodo sensore è quindi sia client dell'aggregatore sia server per gli altri
+nodi, ai quali fornisce le proprie rilevazioni attraverso un proprio
+\texttt{ServerSocket}, in ascolto sulla porta comunicata all'aggregatore durante la
+registrazione.
 
 \subsection{Connessioni}
 
@@ -173,10 +159,7 @@ esistono, risponde che la rilevazione non è disponibile sulla rete.
 Questa sezione descrive le componenti al livello delle classi Java. Il codice è
 organizzato in tre package: \texttt{com.labso.mig.aggregator} contiene l'aggregatore,
 \texttt{com.labso.mig.client} il nodo sensore e \texttt{com.labso.mig.shared} le
-classi usate da entrambi per costruire e leggere i messaggi. Poiché il formato dei
-messaggi è definito in un unico package condiviso, un campo rinominato su un lato
-diventa un errore di compilazione sull'altro, invece di un malfunzionamento
-visibile solo durante l'esecuzione.
+classi usate da entrambi per costruire e leggere i messaggi.
 
 \subsection{Classi dell'aggregatore}
 
@@ -238,11 +221,9 @@ e nessuna sua struttura interna viene restituita all'esterno. Le strutture sono:
 L'insieme dei possessori è un \texttt{LinkedHashSet} per due motivi: impedisce che
 uno stesso nodo compaia due volte per la stessa rilevazione, anche se il client
 ripete la notifica, e mantiene un ordine, che viene usato per scegliere a turno il
-nodo da proporre. La tabella garantisce inoltre una proprietà sulle proprie
-strutture: ogni rilevazione presente in \texttt{resources} ha almeno un possessore.
-Quando un insieme rimane vuoto, la rilevazione viene rimossa; di conseguenza, una
-rilevazione assente da \texttt{resources} è sempre una rilevazione che nessun nodo
-possiede.
+nodo da proporre. Quando un insieme di possessori rimane vuoto, la rilevazione
+viene rimossa: ogni rilevazione presente in \texttt{resources} ha quindi almeno un
+possessore.
 
 I metodi principali sono:
 \begin{itemize}
@@ -314,10 +295,8 @@ formato JSON attraverso un'unica istanza della libreria Gson, condivisa da tutti
 thread.
 
 Il contenuto dei messaggi è descritto dai \texttt{record} del sottopackage
-\texttt{shared.body}, uno per ogni forma di contenuto. Un \texttt{record} è una
-classe Java i cui campi sono fissati alla creazione e non possono più cambiare: il
-compilatore genera da solo il costruttore e i metodi per leggere i campi. Li
-abbiamo usati per due motivi. Il primo è che Gson usa i nomi dei campi come chiavi
+\texttt{shared.body}, uno per ogni forma di contenuto. Li abbiamo usati per due
+motivi. Il primo è che Gson usa i nomi dei campi come chiavi
 del JSON: il record \texttt{ResourceName}, con il campo \texttt{name}, diventa
 \texttt{\{"name":"R0"\}}. Il formato di ogni messaggio è quindi scritto una sola
 volta, in una classe usata sia dall'aggregatore sia dal nodo sensore, e un nome di
@@ -352,10 +331,6 @@ risposte a \texttt{DOWNLOAD\_REQUEST} e \texttt{DOWNLOAD\_FAILED} \\
 \hline
 \end{tabular}
 \end{center}
-
-\texttt{PeerAddress} è usato anche all'interno dell'aggregatore: è il valore
-immutabile che la tabella restituisce quando deve comunicare un nodo fuori dai suoi
-metodi sincronizzati.
 
 \subsubsection{Gestione delle richieste nell'aggregatore}
 
@@ -397,9 +372,9 @@ download in corso, poi controlla il nome e chiama \texttt{acquireToken}. Il meto
 esamina i possessori della rilevazione nell'ordine dell'insieme e scarta quelli
 non collegati e il nodo che fa la richiesta; tra i rimanenti sceglie il primo con il
 token libero, ne occupa il token e lo sposta in fondo all'insieme, così che la
-richiesta successiva parta da un altro nodo. La traccia non stabilisce come scegliere 
-il nodo: abbiamo adottato questa rotazione 
-perché distribuisce le richieste tra i possessori senza messaggi aggiuntivi, invece
+richiesta successiva parta da un altro nodo. La traccia non stabilisce come scegliere
+il nodo: abbiamo adottato questa rotazione perché distribuisce le richieste tra i
+possessori senza messaggi aggiuntivi, invece
 di sovraccaricare sempre il primo nodo disponibile. Se tutti i possessori collegati
 hanno il token occupato, la sessione resta in attesa all'interno di
 \texttt{acquireToken}; se nessun altro possessore è collegato, il metodo restituisce
@@ -428,12 +403,6 @@ download riesce oppure quando l'aggregatore risponde \texttt{NOT\_AVAILABLE}.
 \texttt{disconnect}, risponde \texttt{OK} e termina. Le rilevazioni del nodo
 restano nella tabella, ma da quel momento non compaiono negli elenchi e non vengono
 proposte per i download.
-
-\paragraph{Comandi della console.} \texttt{listdata} ottiene la stessa copia
-restituita alle sessioni e la stampa con una riga per rilevazione;
-\texttt{quit} chiude il \texttt{ServerSocket}, provocando l'arresto
-dell'aggregatore; \texttt{log} ottiene una copia del registro dei download e la
-stampa con una riga per ogni voce.
 
 \subsection{Classi del nodo sensore}
 
