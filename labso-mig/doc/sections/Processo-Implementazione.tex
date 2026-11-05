@@ -4,9 +4,9 @@
 
 \section{Problemi e soluzioni adottate}
 
-Per ogni problema descriviamo la soluzione adottata, il motivo della scelta e le
-alternative che abbiamo considerato e scartato. I problemi sono raggruppati in
-quelli legati alla concorrenza e quelli legati al modello client-server.
+Per ogni problema descriviamo la soluzione adottata e il motivo della scelta.
+I problemi sono raggruppati in quelli legati
+alla concorrenza e quelli legati al modello client-server.
 
 \subsection{Problemi legati alla concorrenza}
 
@@ -89,31 +89,13 @@ viene servita appena il server si libera, invece di essere rifiutata.
 
 \subsubsection{Aggregatore: Thread e risorse condivise}
 
-Nell'aggregatore sono in esecuzione contemporaneamente tre tipi di thread: il
-thread principale, che resta in attesa di nuove connessioni; un thread per ogni
-nodo collegato, che ne esegue la sessione; il thread della console. Per decidere
-dove serve la mutua esclusione abbiamo classificato i dati in base a due domande:
-se sono usati da più thread e se possono cambiare dopo la creazione.
-\begin{itemize}
-\item \textbf{Condivisi e modificabili}: la tabella delle rilevazioni e il registro
-      dei download. Sono le uniche risorse condivise in senso proprio e vengono
-      usate solo in mutua esclusione.
-\item \textbf{Condivisi ma immutabili}: i \texttt{record} come
-      \texttt{PeerAddress} e le stringhe, che nessun thread può modificare, e
-      l'istanza di Gson usata per i messaggi, che non cambia stato dopo la
-      creazione ed è dichiarata thread-safe dalla sua documentazione. Possono
-      quindi essere usati contemporaneamente senza lock.
-\item \textbf{Confinati in un solo thread}: lo stato di ogni sessione
-      (identificativo del nodo, token posseduto, rilevazione in download). Ogni
-      \texttt{ClientHandler} è usato soltanto dal proprio thread, quindi questi
-      dati non sono condivisi e non richiedono sincronizzazione.
-\end{itemize}
-
-Per lo stato della sessione abbiamo scartato due alternative. Un campo
-\texttt{static} avrebbe avuto una sola copia per tutte le sessioni: ogni
-registrazione avrebbe sovrascritto l'identificativo delle altre, con una race
-condition tra thread. Una variabile locale del metodo \texttt{run} sarebbe stata
-corretta, ma avrebbe dovuto essere passata a ogni metodo di gestione.
+Nell'aggregatore lavorano contemporaneamente il thread principale, che accetta le
+connessioni, un thread per ogni nodo collegato e il thread della console. Le uniche
+risorse condivise e modificabili sono la tabella delle rilevazioni e il registro dei
+download, che vanno usati in mutua esclusione. Lo stato di ogni sessione
+(identificativo del nodo, token posseduto, rilevazione in download) è invece usato
+soltanto dal thread del proprio \texttt{ClientHandler} e non richiede
+sincronizzazione.
 
 Un esempio mostra perché la tabella deve essere protetta. Supponiamo che
 \texttt{PEER\_1} e \texttt{PEER\_2} notifichino nello stesso momento una rilevazione
@@ -136,109 +118,49 @@ dipende (``creala'') devono essere eseguiti come un'unica operazione indivisibil
 
 La tabella è realizzata come un monitor: tutti i metodi pubblici della
 \texttt{ResourceTable} sono \texttt{synchronized}, quindi un solo thread alla volta
-può eseguirne uno, mentre gli altri attendono che il lock venga rilasciato.
-L'aggiornamento e l'utilizzo della tabella avvengono quindi in modo mutuamente
-esclusivo, come richiesto dalla traccia.
+può eseguirne uno, come richiesto dalla traccia. La tabella viene creata una sola
+volta nel \texttt{main} e passata a ogni \texttt{ClientHandler} e alla console.
 
-\paragraph{Lock esclusivo o lettori-scrittori.} Un lock lettori-scrittori
-(\texttt{ReadWriteLock}) avrebbe permesso più letture contemporanee. Questa scelta è stata
-esclusa per due motivi: è richiesta esplicitamente la mutua esclusione tra
-aggiornamento e uso; la scelta del nodo da cui scaricare, che sembra una lettura, modifica 
-la tabella, perché occupa un token e sposta il nodo scelto in fondo all'insieme dei possessori.
-
-\paragraph{Un solo lock per tutta la tabella.} La tabella contiene due strutture,
-l'elenco dei nodi registrati e l'associazione tra rilevazioni e possessori, e molte
-operazioni le modificano insieme: devono quindi essere atomiche nel loro complesso.
-Con un lock per ciascuna struttura, un'operazione dovrebbe acquisirne due: se due
-thread li acquisissero in ordine opposto si avrebbe un deadlock, e tra le due
-acquisizioni gli altri thread potrebbero osservare uno stato incoerente. Per lo
-stesso motivo abbiamo scartato \texttt{ConcurrentHashMap}: rende atomica la singola
-operazione sulla mappa, ma non una sequenza di operazioni su due mappe diverse. Il
-registro dei download, invece, è una struttura separata con un proprio lock, perché
-non esistono operazioni che debbano modificarlo insieme alla tabella.
-
-\paragraph{Una sola istanza della tabella.} \texttt{synchronized} su un metodo
-d'istanza acquisisce il lock dell'oggetto su cui il metodo è chiamato. Se ogni
-sessione creasse la propria \texttt{ResourceTable}, ogni sessione avrebbe un lock
-diverso e la mutua esclusione non ci sarebbe. Per questo la tabella viene creata una
-sola volta nel \texttt{main} e passata nel costruttore di ogni \texttt{ClientHandler}
-e della console.
+\paragraph{Lock esclusivo o lettori-scrittori.} Un \texttt{ReadWriteLock} avrebbe
+permesso più letture contemporanee, ma lo abbiamo escluso per due motivi: la traccia
+chiede la mutua esclusione tra aggiornamento e uso, e la scelta del nodo da cui
+scaricare, che sembra una lettura, modifica la tabella, perché occupa un token e
+sposta il nodo scelto in fondo all'insieme dei possessori.
 
 \subsubsection{Aggregatore: Cosa deve stare nella sezione critica}
 
-Oltre alla creazione dell'insieme dei possessori vista nell'esempio, altre
-operazioni sono sicure solo se eseguite interamente dentro il lock.
-\begin{itemize}
-\item \textbf{Assegnazione degli identificativi.} L'istruzione
-      \texttt{nextId++} è un'operazione di tipo \emph{read-modify-write}: due
-      registrazioni contemporanee potrebbero leggere lo stesso valore e ricevere
-      lo stesso identificativo. Per questo l'incremento avviene dentro
-      \texttt{registerPeer}.
-\item \textbf{Rimozione di un possessore.} Dopo un download fallito,
-      \texttt{removeEntry} toglie il nodo dall'insieme e, se l'insieme resta vuoto,
-      rimuove la rilevazione. Anche questo è un check-then-act: se la rimozione
-      della rilevazione avvenisse fuori dal lock, un'aggiunta concorrente potrebbe
-      inserire un nodo nell'insieme appena prima che venga eliminato. Il metodo è
-      inoltre idempotente: se due sessioni falliscono sullo stesso nodo, la
-      seconda rimozione trova l'entry già tolta e restituisce \texttt{false} invece
-      di un errore.
-\item \textbf{Proprietà delle strutture.} Ogni rilevazione presente nella tabella
-      ha almeno un possessore. La proprietà è garantita perché le strutture sono
-      private e l'unico codice che le modifica sono i metodi sincronizzati della
-      tabella.
-\end{itemize}
+Oltre alla creazione dell'insieme dei possessori vista nell'esempio, devono stare
+interamente dentro il lock anche l'assegnazione degli identificativi, perché
+\texttt{nextId++} è un'operazione \emph{read-modify-write} e due registrazioni
+contemporanee potrebbero ricevere lo stesso identificativo, e la rimozione di un
+possessore dopo un download fallito, che elimina anche la rilevazione se l'insieme
+resta vuoto: fuori dal lock, un'aggiunta concorrente potrebbe inserire un nodo in un
+insieme che sta per essere eliminato.
 
 \subsubsection{Aggregatore: Come i dati escono dalla sezione critica}
 
-Il lock protegge i dati soltanto finché si è dentro un metodo sincronizzato. Tutto
-ciò che la tabella restituisce viene poi usato fuori dal lock, mentre altri thread
-possono modificarla. Abbiamo quindi seguito la regola di \emph{uscire dal lock
-solo con dati immutabili}.
-\begin{itemize}
-\item \textbf{Nessuna struttura interna restituita.} Se \texttt{listData}
-      restituisse la mappa interna, chi la scorre potrebbe farlo mentre un'altra
-      sessione la modifica, con risultati incoerenti.
-\item \textbf{Copie costruite dentro il lock.} \texttt{listData} costruisce una
-      nuova mappa che contiene soltanto stringhe, cioè nomi delle rilevazioni e
-      identificativi dei nodi, e la restituisce al chiamante. Abbiamo scartato
-      l'alternativa di restituire un unico testo già formattato, pronto da
-      stampare, perché i dati hanno due destinazioni con formati diversi: la
-      console dell'aggregatore li stampa come righe di testo, mentre la sessione li
-      invia al nodo in JSON. Con il testo già formattato, la sessione dovrebbe
-      ricostruire la mappa analizzandolo, oppure la tabella dovrebbe offrire un
-      metodo per ciascun formato; restituendo i dati, invece, ogni chiamante li
-      formatta come gli serve.
-\item \textbf{Record al posto degli oggetti mutabili.} Il nodo scelto per un
-      download viene restituito come \texttt{PeerAddress}, costruito dentro il
-      lock. Restituire il \texttt{Peer} permetterebbe di leggerne indirizzo e porta
-      fuori dal lock, in momenti diversi, mentre un'altra sessione lo modifica.
-\item \textbf{Visibilità come protezione.} I metodi che modificano un
-      \texttt{Peer} hanno visibilità di package: il compilatore impedisce di
-      chiamarli da fuori, e quindi fuori dal lock della tabella.
-\end{itemize}
+Tutto ciò che la tabella restituisce viene usato fuori dal lock, mentre altri thread
+possono modificarla. Per questo la tabella non restituisce mai le proprie strutture
+interne, ma dati immutabili costruiti dentro il lock: \texttt{listData} restituisce
+una nuova mappa di sole stringhe, e il nodo scelto per un download è restituito come
+\texttt{PeerAddress}, un \texttt{record} immutabile, invece del \texttt{Peer}, che
+un'altra sessione potrebbe modificare mentre se ne leggono indirizzo e porta.
 
-\subsubsection{Aggregatore:Il token di accesso: attesa con \texttt{wait} e \texttt{notifyAll}}
+\subsubsection{Aggregatore: Il token di accesso: attesa con \texttt{wait} e \texttt{notifyAll}}
 
-Perché un nodo sensore serva una richiesta per volta, e le altre richieste 
-rivolte allo stesso nodo restino in attesa invece di terminare con un
-errore, il comando \texttt{download} deve richiedere e poi rilasciare un ``token di
-accesso''. Lo abbiamo interpretato come un token per ogni nodo, gestito 
-dall'aggregatore: chi ottiene il token di un nodo è l'unico che
-può scaricare da quel nodo finché non lo rilascia. Con il token nell'aggregatore 
-le richieste in attesa non arrivano mai al nodo occupato. Infine, l'aggregatore 
-riceve l'esito di ogni download, che serve al comando \texttt{log}.
+Il comando \texttt{download} deve richiedere e poi rilasciare un ``token di
+accesso'', perché un nodo serva una richiesta per volta e le altre restino in attesa
+senza errori. Lo abbiamo interpretato come un token per ogni nodo, gestito
+dall'aggregatore: chi ottiene il token di un nodo è l'unico che può scaricare da quel
+nodo finché non lo rilascia, e le richieste in attesa non arrivano mai al nodo
+occupato.
 
 \paragraph{Un solo monitor.} Lo stato del token è un campo di ogni \texttt{Peer},
-quindi fa parte della tabella ed è protetto dal suo stesso lock. In questo modo una
-sessione che chiede una rilevazione esegue tutto all'interno di un unico metodo
-sincronizzato: individua i nodi collegati che la possiedono, controlla se il loro
-token è libero e, se sono tutti occupati, chiama \texttt{wait()}. La chiamata
-\texttt{wait()} rilascia il lock della tabella e sospende la sessione: mentre
-questa attende, la tabella resta utilizzabile da tutte le altre sessioni, compresa
-quella che a download concluso rilascerà il token. Il rilascio avviene a sua volta
-in un metodo sincronizzato della tabella, che libera il token e risveglia le
-sessioni in attesa; ciascuna di esse, prima di proseguire, riacquisisce il lock e
-ricontrolla la situazione.
+quindi è protetto dal lock della tabella: la sessione individua i possessori
+collegati, controlla i loro token e, se sono tutti occupati, chiama \texttt{wait()}
+all'interno dello stesso metodo sincronizzato. \texttt{wait()} rilascia il lock, così
+le altre sessioni continuano a usare la tabella, compresa quella che rilascerà il
+token.
 
 \paragraph{La condizione di attesa.} Il metodo \texttt{acquireToken}
 (\texttt{ResourceTable.java}) è la parte centrale del meccanismo:
@@ -276,39 +198,18 @@ public synchronized PeerAddress acquireToken(String peerId, String resourceName)
     }
 }
 \end{lstlisting}
-Il metodo distingue tre casi. Se esiste un possessore collegato con il token
-libero, ne occupa il token e lo restituisce. Se nessun possessore è collegato, non
-c'è nulla da attendere e restituisce \texttt{null}. Solo se esistono possessori
-collegati, tutti con il token occupato, chiama \texttt{wait()}, che rilascia il
-lock della tabella e sospende il thread. Al risveglio il ciclo ricomincia
-dall'inizio e rilegge l'insieme dei possessori, perché nel frattempo la tabella può
-essere cambiata. 
+Se esiste un possessore collegato con il token libero, il metodo ne occupa il token
+e lo restituisce; se nessun possessore è collegato restituisce \texttt{null}; solo se
+sono tutti occupati chiama \texttt{wait()}. Al risveglio il ciclo ricomincia e
+rilegge i possessori, perché nel frattempo la tabella può essere cambiata.
 
-\paragraph{Le notifiche.} Ogni operazione che può cambiare la condizione di attesa
-chiama \texttt{notifyAll()}: il rilascio di un token, l'aggiunta di una rilevazione,
-la disconnessione di un nodo e la rimozione di un possessore. Il rilascio del token
-è la notifica indispensabile: senza di essa i thread in attesa non verrebbero mai
-risvegliati, una situazione di starvation. Le altre servono a rispondere subito:
-ad esempio, se l'unico possessore occupato si disconnette, chi attende si risveglia
-e riceve subito \texttt{NOT\_AVAILABLE} invece di continuare ad attendere. Abbiamo
-usato \texttt{notifyAll} e non \texttt{notify} perché i thread in attesa possono
-attendere rilevazioni diverse: \texttt{notify} risveglierebbe un solo thread
-scelto arbitrariamente, che potrebbe non essere interessato al cambiamento,
-mentre quello interessato continuerebbe a dormire.
-
-\paragraph{Un esempio.} \texttt{PEER\_1} è l'unico possessore di \texttt{R0} e il
-suo token è occupato dal download di \texttt{PEER\_2}. Anche \texttt{PEER\_3} e
-\texttt{PEER\_4} chiedono \texttt{R0}: le loro sessioni trovano un possessore
-collegato ma occupato e chiamano \texttt{wait()}. Quando \texttt{PEER\_2} comunica
-la fine del download, la sua sessione aggiunge \texttt{PEER\_2} ai possessori di
-\texttt{R0} e poi libera il token di \texttt{PEER\_1}: entrambe le operazioni
-chiamano \texttt{notifyAll()}. Le due sessioni in attesa si risvegliano, ma una
-sola alla volta può riacquisire il lock, e ciascuna ricontrolla la condizione nel
-\texttt{while}. La prima trova un possessore con il token libero e lo occupa; la
-seconda, se nel frattempo non se n'è liberato un altro, trova i token di nuovo
-occupati e torna in attesa fino alla notifica successiva. Quale sessione ottiene
-quale nodo dipende dall'ordine in cui riacquisiscono il lock, ma alla fine entrambe
-ottengono un token, e nessuna lo ottiene mentre è occupato.
+\paragraph{Le notifiche.} Il rilascio di un token chiama \texttt{notifyAll()}, e
+così l'aggiunta di una rilevazione, la disconnessione di un nodo e la rimozione di
+un possessore, perché anche queste cambiano la condizione di attesa: ad esempio, se
+l'unico possessore occupato si disconnette, chi attende riceve subito
+\texttt{NOT\_AVAILABLE}. Usiamo \texttt{notifyAll} e non \texttt{notify} perché i
+thread in attesa possono aspettare rilevazioni diverse, e \texttt{notify} potrebbe
+risvegliare un thread non interessato al cambiamento.
 
 \paragraph{L'ordine delle operazioni dopo un download fallito.} La sessione prima
 rimuove il nodo dai possessori e poi ne rilascia il token. Con l'ordine inverso,
@@ -317,39 +218,27 @@ il nodo che non possiede più la rilevazione, prima che venga rimosso.
 
 \subsubsection{Aggregatore: Operazioni composte}
 
-All'avvio un nodo comunica tutte le sue rilevazioni in un solo messaggio, e
-l'aggregatore le aggiunge con \texttt{addResources}. Il metodo è sincronizzato,
-quindi gli altri thread vedono tutte le rilevazioni del nodo oppure nessuna. Ma
-\texttt{synchronized} non annulla le modifiche già fatte: se un nome non valido
-provocasse un'eccezione a metà del ciclo, il lock verrebbe rilasciato e le
-rilevazioni già aggiunte resterebbero nella tabella. Per questo la sessione
-controlla tutti i nomi \emph{prima} di chiamare la tabella, e la tabella riceve
-soltanto elenchi già validi. Abbiamo scartato l'alternativa di inviare un messaggio
-per ogni rilevazione perché non garantisce che le rilevazioni compaiano tutte insieme.
+All'avvio un nodo comunica tutte le sue rilevazioni in un solo messaggio, che
+l'aggregatore aggiunge con \texttt{addResources} in un'unica sezione critica.
+\texttt{synchronized} però non annulla le modifiche già fatte se un'eccezione
+interrompe il ciclo: per questo la sessione controlla tutti i nomi \emph{prima} di
+chiamare la tabella.
 
 \subsubsection{Aggregatore: Il registro dei download}
 
-Il registro dei download è un secondo monitor, separato dalla tabella. Il metodo che
-restituisce le voci è anch'esso sincronizzato, perché copiare una lista significa
-scorrerla, e una lista \texttt{ArrayList} modificata da un'altra sessione durante la
-copia darebbe una copia incoerente. La copia è immutabile e
-contiene \texttt{record} immutabili, quindi la console la usa fuori dal lock.
-Abbiamo tenuto il registro separato dalla tabella perché le due strutture non hanno
-operazioni da rendere atomiche insieme: la sessione chiama i due monitor uno dopo
-l'altro, mai uno dall'interno dell'altro, quindi nessun thread tiene i due lock
-contemporaneamente e non può verificarsi un deadlock.
+Il registro dei download è un secondo monitor, separato dalla tabella perché le due
+strutture non hanno operazioni da rendere atomiche insieme. Anche il metodo che ne
+restituisce la copia è sincronizzato, perché copiare la lista significa scorrerla.
+Le sessioni usano i due monitor uno dopo l'altro e mai uno dall'interno dell'altro,
+quindi nessun thread tiene entrambi i lock e non può verificarsi un deadlock.
 
 \subsubsection{Aggregatore: La console e l'output concorrente}
 
-Il thread principale è bloccato nella chiamata \texttt{accept()} in attesa di nuove
-connessioni, quindi non può leggere i comandi dell'utente. Per questo la console è
-un thread separato, come richiede anche la traccia, secondo cui la sessione
-interattiva non deve interrompere il funzionamento in rete.
-Anche gli altri thread stampano sull'output standard, ad
-esempio quando un nodo si collega o si disconnette: una singola stampa è atomica,
-ma tra due righe di un elenco potrebbe inserirsi la stampa di un altro thread.
-Per questo la console costruisce l'intero output di un comando in uno
-\texttt{StringBuilder} e lo stampa con un'unica chiamata.
+Il thread principale è bloccato in \texttt{accept()}, quindi la console è un thread
+separato, come chiede la traccia. Poiché anche gli altri thread stampano sull'output
+standard, la console costruisce l'output di un comando in uno \texttt{StringBuilder}
+e lo stampa con un'unica chiamata, così le sue righe non si mescolano con quelle
+degli altri thread.
 
 \subsection{Problemi legati al modello client-server}
 
@@ -387,21 +276,14 @@ richiesta di download nella stessa sessione.
 
 \subsubsection{Formato dei messaggi}
 
-La traccia richiede che la comunicazione avvenga tramite socket, ma non impone un
-formato dei messaggi. Abbiamo scelto di scambiare oggetti JSON, uno per riga,
-convertiti con la libreria Gson. Ogni messaggio ha tre campi:
-\texttt{requestType}, il tipo di richiesta, ripetuto anche nella risposta;
-\texttt{status}, l'esito, presente solo nelle risposte; \texttt{requestBody}, il
-contenuto, quando serve. Alcuni esempi reali di scambio sono:
+La traccia non impone un formato dei messaggi: abbiamo scelto oggetti JSON, uno per
+riga, convertiti con la libreria Gson. Ogni messaggio ha tre campi:
+\texttt{requestType}, il tipo di richiesta, ripetuto nella risposta; \texttt{status},
+l'esito, solo nelle risposte; \texttt{requestBody}, il contenuto, quando serve. Ad
+esempio:
 \begin{lstlisting}
 -> {"requestType":"PEER_INITIALIZATION","requestBody":{"port":5001}}
 <- {"requestType":"PEER_INITIALIZATION","status":"OK","requestBody":{"peerId":"PEER_1"}}
-
--> {"requestType":"ADD_RESOURCES","requestBody":{"names":["R0","R1"]}}
-<- {"requestType":"ADD_RESOURCES","status":"OK"}
-
--> {"requestType":"LIST_DATA"}
-<- {"requestType":"LIST_DATA","status":"OK","requestBody":{"resources":{"R0":["PEER_1","PEER_3"],"R1":["PEER_1"]}}}
 
 -> {"requestType":"DOWNLOAD_REQUEST","requestBody":{"name":"R0"}}
 <- {"requestType":"DOWNLOAD_REQUEST","status":"OK","requestBody":{"peer":{"id":"PEER_1","ip":"127.0.0.1","port":5001}}}
@@ -442,112 +324,67 @@ Le richieste di esito del download non contengono né la rilevazione né il nodo
 l'aggregatore li conosce già, perché li ha salvati nella sessione quando ha
 assegnato il token.
 
-Abbiamo scelto JSON per diversi motivi. Ogni messaggio sta su una sola riga, anche
-quando contiene un elenco: la fine della riga delimita il messaggio, senza bisogno
-di marcatori di inizio e fine come in un formato testuale. Gson converte
-automaticamente i messaggi in oggetti Java, e i contenuti sono descritti da
-\texttt{record} nel package condiviso: i nomi dei campi di un \texttt{record} sono
-le chiavi del JSON, quindi il formato è scritto una sola volta, nel codice usato da
-entrambi i lati. Le alternative scartate sono state un formato testuale con
-separatori, che avrebbe richiesto di scrivere a mano la lettura di ogni messaggio
-su entrambi i lati, e due classi distinte per richieste e risposte, che avrebbero 
-differito solo per il campo dell'esito.
+Abbiamo scelto JSON perché ogni messaggio, anche quando contiene un elenco, sta su
+una riga, e la fine della riga lo delimita; Gson lo converte automaticamente negli
+oggetti Java del package condiviso. Un formato testuale con separatori avrebbe
+richiesto di scrivere a mano la lettura di ogni messaggio su entrambi i lati.
 
 \subsubsection{Instaurazione della connessione e registrazione}
 
-Il nodo sensore apre la connessione verso l'aggregatore all'avvio. Il thread
-principale dell'aggregatore accetta la connessione e la affida subito a una nuova
-sessione, senza leggere alcun dato.
-
-Il primo messaggio deve essere la registrazione. Il nodo comunica la porta del
-proprio server, perché la porta della connessione verso l'aggregatore è scelta dal
-sistema operativo e non è quella su cui il nodo accetta i download; l'indirizzo,
-invece, l'aggregatore lo ricava dal socket. La registrazione avviene in due tempi:
-prima il nodo riceve l'identificativo, poi invia l'elenco delle proprie
-rilevazioni. Il nodo sensore, infatti, legge le proprie rilevazioni da un archivio
-locale il cui nome dipende dall'identificativo (\texttt{PEER\_1.json},
-\texttt{PEER\_2.json}, \ldots), che conosce solo dopo la risposta.
-
-Abbiamo valutato anche l'alternativa in cui l'aggregatore invia l'identificativo
-non appena accetta la connessione, senza attendere una richiesta. L'abbiamo
-scartata per tre motivi: l'aggregatore ha comunque bisogno della porta, che conosce
-solo il nodo; la traccia assegna al nodo il compito di registrarsi; un messaggio
-spontaneo del server romperebbe la regola per cui ogni messaggio dell'aggregatore è
-la risposta a una richiesta.
+Il nodo apre la connessione all'avvio, e il thread principale dell'aggregatore la
+affida subito a una nuova sessione. Il primo messaggio è la registrazione, in cui il
+nodo comunica la porta del proprio server, diversa da quella della connessione verso
+l'aggregatore; l'indirizzo, invece, l'aggregatore lo ricava dal socket. La
+registrazione avviene in due tempi: prima il nodo riceve l'identificativo, poi invia
+le proprie rilevazioni, perché il nome del suo archivio locale
+(\texttt{PEER\_1.json}, \ldots) dipende dall'identificativo.
 
 \subsubsection{Mantenimento della connessione}
 
-La connessione con l'aggregatore resta aperta per tutta la sessione del nodo ed è
-servita da un solo thread, quindi le risposte arrivano nello stesso ordine delle
-richieste. Un errore in una richiesta, come un nome non valido o un messaggio
-illeggibile, produce una risposta \texttt{ERROR} ma non chiude la connessione.
-
-Dopo la registrazione il nodo non invia più il proprio identificativo: la sessione
-lo conserva e lo usa per tutte le operazioni. Abbiamo scartato l'alternativa di
-includerlo in ogni messaggio perché l'aggregatore non deve fidarsi del client: un
-nodo potrebbe inviare l'identificativo di un altro e agire a suo nome. Per lo
-stesso motivo l'aggregatore ricontrolla tutti i dati ricevuti, come i nomi delle
-rilevazioni e la porta, anche se il client li ha già controllati.
+La connessione resta aperta per tutta la sessione del nodo ed è servita da un solo
+thread, quindi le risposte arrivano nell'ordine delle richieste. Un errore in una
+richiesta produce una risposta \texttt{ERROR} ma non chiude la connessione. Dopo la
+registrazione il nodo non invia più il proprio identificativo, che la sessione
+conserva: se lo inviasse in ogni messaggio, un nodo potrebbe usare quello di un altro
+e agire a suo nome. Per lo stesso motivo l'aggregatore ricontrolla tutti i dati
+ricevuti, anche se il client li ha già controllati.
 
 \subsubsection{Chiusura della connessione e interruzioni anomale del nodo}
 
-Con il comando \texttt{quit} il nodo invia \texttt{QUIT}: la sessione segna il nodo
-come non disponibile, risponde \texttt{OK} e termina. Il nodo viene segnato come
-non disponibile prima della risposta, così che quando il nodo riceve la conferma la
-tabella sia già aggiornata.
+Con \texttt{quit} il nodo invia \texttt{QUIT}: la sessione lo segna come non
+disponibile prima di rispondere \texttt{OK}, così che alla conferma la tabella sia
+già aggiornata.
 
-Un nodo può però terminare senza inviare \texttt{QUIT}, ad esempio per una
-chiusura forzata del processo o una caduta della rete. In questo caso la lettura
-dal socket termina oppure lancia un'eccezione, e la sessione esce dal ciclo di
-lettura. Per gestire allo stesso modo ogni tipo di uscita, il rilascio delle
-risorse della sessione si trova nel blocco \texttt{finally} del metodo
-\texttt{run}: se la sessione possiede un token lo rilascia, e se il nodo era
-registrato lo segna come non disponibile. Il blocco viene eseguito in ogni caso,
-come lo sblocco di un lock. Senza di esso un nodo terminato durante un download
-non rilascerebbe mai il token, e le sessioni in attesa di quel nodo resterebbero
-bloccate per sempre; inoltre un nodo terminato resterebbe disponibile nella
-tabella e verrebbe proposto ad altri nodi.
+Un nodo può però terminare senza inviare \texttt{QUIT}, ad esempio per una chiusura
+forzata del processo: la lettura dal socket termina o lancia un'eccezione e la
+sessione esce dal ciclo. Per gestire allo stesso modo ogni uscita, il rilascio delle
+risorse è nel blocco \texttt{finally} del metodo \texttt{run}: se la sessione possiede
+un token lo rilascia, e se il nodo era registrato lo segna come non disponibile.
+Senza di esso un nodo terminato durante un download non rilascerebbe mai il token, e
+le sessioni in attesa di quel nodo resterebbero bloccate per sempre. Se invece
+termina il nodo sorgente di un download, chi sta scaricando non riceve la
+rilevazione e comunica il fallimento, come per ogni altro download fallito.
 
-Se il nodo termina mentre la sua sessione è in attesa di un token, la sessione se
-ne accorge solo al risveglio: ottiene il token, la risposta si perde, la lettura
-successiva trova la connessione chiusa e il blocco \texttt{finally} rilascia il
-token. Se invece termina il nodo sorgente di un download, la sua sessione lo
-segna come non disponibile, quindi non viene più proposto ad altri nodi. Il nodo
-che stava scaricando da esso non riesce a connettersi, oppure vede la connessione
-chiudersi senza ricevere la rilevazione: in entrambi i casi comunica il fallimento
-del download, e l'aggregatore rimuove il nodo sorgente dai possessori e propone un
-altro possessore, se esiste.
-
-\paragraph{Errori interni.} Abbiamo distinto due categorie di errori. Gli esiti
-normali del protocollo, come un nome non valido o una rilevazione non disponibile,
-sono decisi dalla sessione e comunicati con una risposta \texttt{ERROR} o
-\texttt{NOT\_AVAILABLE}. Le eccezioni della tabella, invece, segnalano soltanto
-errori di programmazione, ad esempio un identificativo che non esiste nell'elenco 
-dei nodi registrati. Queste eccezioni sono catturate in un unico punto della sessione: 
-il nodo riceve \texttt{ERROR} con il messaggio \texttt{Internal error}, il dettaglio 
-viene stampato sulla console dell'aggregatore e la sessione continua. Ne risultano 
-tre livelli di protezione: la validazione dei dati prima della tabella, la cattura 
-delle eccezioni interne e il rilascio delle risorse nel blocco \texttt{finally}.
+\paragraph{Errori interni.} Gli esiti normali del protocollo, come un nome non
+valido, sono comunicati con \texttt{ERROR} o \texttt{NOT\_AVAILABLE}. Le eccezioni
+della tabella segnalano invece soltanto errori di programmazione: sono catturate in
+un unico punto della sessione, il nodo riceve \texttt{Internal error} e la sessione
+continua.
 
 \subsubsection{Arresto dell'aggregatore}
 
-Il comando \texttt{quit} della console deve far uscire il thread principale dal
-ciclo di \texttt{accept()}, in cui è bloccato. Un flag controllato dal ciclo non
-basterebbe, perché il thread principale non lo rileggerebbe finché non arriva una
-nuova connessione. La console chiude quindi il \texttt{ServerSocket}: la chiamata
-\texttt{accept()} si sblocca lanciando un'eccezione, il thread principale verifica
-che il socket sia stato chiuso, distinguendo l'arresto richiesto da un errore
-reale, ed esce dal ciclo.
+Il comando \texttt{quit} della console deve far uscire il thread principale da
+\texttt{accept()}, in cui è bloccato: un flag non basterebbe, perché verrebbe
+riletto solo alla connessione successiva. La console chiude quindi il
+\texttt{ServerSocket}: \texttt{accept()} lancia un'eccezione e il thread principale,
+verificato che il socket è chiuso, esce dal ciclo.
 
-Restano però le sessioni dei nodi ancora collegati, ferme in lettura o in attesa di
-un token, e la JVM termina solo quando sono terminati tutti i thread che non sono
-\emph{daemon}. Per questo il thread della console e quelli delle sessioni sono
-creati come daemon: la JVM non li attende e il processo termina insieme al thread
-principale. Il costo è che i thread daemon vengono interrotti senza eseguire il
-blocco \texttt{finally}, quindi i token non vengono rilasciati né i nodi segnati
-come disconnessi. È accettabile perché queste operazioni modificano soltanto la
-tabella in memoria, che termina insieme al processo; le connessioni vengono chiuse
-dal sistema operativo e i nodi vedono la connessione cadere.
+Le sessioni dei nodi ancora collegati restano però ferme in lettura o in attesa di
+un token, e la JVM termina solo quando sono terminati tutti i thread non
+\emph{daemon}. Per questo console e sessioni sono create come daemon: il processo
+termina insieme al thread principale e il sistema operativo chiude le connessioni. I
+loro blocchi \texttt{finally} non vengono eseguiti, ma riguarderebbero solo la
+tabella in memoria, che termina con il processo.
 
 Sul lato del nodo sensore, la caduta della connessione innesca una terminazione a
 catena dei thread locali. Il ricevitore (\texttt{AggregatorReceiver}) rileva la 
@@ -562,28 +399,6 @@ di entrambi i thread tramite \texttt{join()}, riprende l'esecuzione e forza la c
 del \texttt{ServerSocket} locale. Questa operazione genera intenzionalmente una 
 \texttt{SocketException} che sblocca il \texttt{PeerServer} dalla \texttt{accept()}, permettendo 
 all'intero nodo di arrestarsi in modo pulito e sequenziale senza lasciare thread orfani in background.
-
-Abbiamo considerato due alternative. \texttt{System.exit} avrebbe ottenuto lo stesso
-risultato ed è una soluzione valida, ma abbiamo preferito che l'arresto passasse
-dal thread principale, con la scelta dei thread daemon dichiarata dove i thread
-vengono creati. Chiudere una per una le connessioni dei nodi avrebbe richiesto un
-elenco condiviso dei socket, da proteggere a sua volta con un lock, e non avrebbe
-risvegliato le sessioni ferme in \texttt{wait()}.
-
-Se l'input standard viene chiuso, ad esempio quando l'aggregatore è avviato in
-background, la console termina ma l'aggregatore continua a servire i nodi:
-altrimenti si arresterebbe subito dopo l'avvio.
-
-\subsubsection{Tabella in memoria}
-
-La tabella e il registro dei download sono mantenuti soltanto in memoria. La
-tabella non è la fonte dei dati, ma un indice di chi possiede cosa: le rilevazioni
-sono conservate dai nodi, e ogni nodo le comunica all'aggregatore quando si
-collega, come richiede la traccia. La tabella si ricostruisce quindi da sola
-quando i nodi si collegano. L'alternativa di salvarla su file avrebbe prodotto dati
-non più validi: dopo un riavvio la tabella salvata indicherebbe come possessori
-nodi che nel frattempo potrebbero essersi spenti o aver perso la rilevazione, e
-l'aggregatore indirizzerebbe i download verso di essi.
 
 \section{Descrizione degli strumenti utilizzati per l’organizzazione e suddivisione
 del lavoro}
@@ -633,9 +448,8 @@ sollevato un conflitto tra le due versioni, lo abbiamo risolto insieme tra chi a
 scritto le due parti.
 
 Insieme al codice, anche questa documentazione è nel repository, scritta in
-\texttt{LaTeX} sul branch \texttt{documentazione}. Per imparare le basi di \texttt{LaTeX}
-abbiamo seguito la guida introduttiva di Overleaf
-\footnote{\url{https://www.overleaf.com/learn/latex/Learn_LaTeX_in_30_minutes}}.
+\texttt{LaTeX} sul branch \texttt{documentazione}, che non viene unito a
+\texttt{main}: così \texttt{main} contiene soltanto il progetto Java.
 
 \subsection{Tracciamento del lavoro}
 
