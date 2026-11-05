@@ -12,9 +12,8 @@ sensore, secondo il modello peer-to-peer.
 
 \slideimg[0.7\textwidth]{architettura-generale}{Architettura generale: l'aggregatore, i nodi sensore
 e le connessioni tra loro}
-[le etichette sulle connessioni con l'aggregatore sono esempi:
-ogni nodo sensore invia tutti questi messaggi sulla propria connessione. La
-registrazione avviene in due tempi: prima la porta, poi l'elenco delle rilevazioni.]
+[le etichette sulle connessioni con l'aggregatore sono esempi: ogni nodo sensore
+invia tutti questi messaggi sulla propria connessione.]
 
 Nello schema l'aggregatore occupa la posizione centrale ed è collegato a ciascun nodo
 sensore tramite una connessione dedicata, rappresentata dalle linee continue. Su queste
@@ -143,45 +142,31 @@ condivise}
 
 \subsection{Un esempio: il download di una rilevazione}
 
-Si consideri una rete composta dall'aggregatore e da tre nodi sensore,
-\texttt{PEER\_1}, \texttt{PEER\_2} e \texttt{PEER\_3}, in cui la rilevazione
-\texttt{R0} è posseduta soltanto da \texttt{PEER\_1}. Il download di \texttt{R0} da
-parte di \texttt{PEER\_2} si svolge come segue:
+Si consideri una rete con tre nodi sensore, \texttt{PEER\_1}, \texttt{PEER\_2} e
+\texttt{PEER\_3}, in cui la rilevazione \texttt{R0} è posseduta soltanto da
+\texttt{PEER\_1}. Il download di \texttt{R0} da parte di \texttt{PEER\_2} si svolge
+così:
 \begin{enumerate}
-\item \texttt{PEER\_2} chiede all'aggregatore da quale nodo può scaricare
-      \texttt{R0};
-\item l'aggregatore individua nella tabella i nodi collegati che possiedono
-      \texttt{R0}, sceglie \texttt{PEER\_1} e ne occupa il \emph{token di accesso}:
-      fino al termine del download, \texttt{PEER\_1} non viene proposto ad altri
-      nodi;
-\item l'aggregatore risponde a \texttt{PEER\_2} con l'indirizzo e la porta di
-      \texttt{PEER\_1};
-\item \texttt{PEER\_2} si connette direttamente a \texttt{PEER\_1}, richiede
-      \texttt{R0} e ne riceve il contenuto;
-\item \texttt{PEER\_2} comunica all'aggregatore l'esito positivo del download;
-      l'aggregatore aggiunge \texttt{PEER\_2} ai possessori di \texttt{R0} e libera
-      il token di \texttt{PEER\_1}.
+\item \texttt{PEER\_2} chiede all'aggregatore da quale nodo scaricare \texttt{R0};
+\item l'aggregatore sceglie \texttt{PEER\_1}, ne occupa il \emph{token di accesso} e
+      risponde con il suo indirizzo e la sua porta;
+\item \texttt{PEER\_2} si connette direttamente a \texttt{PEER\_1} e ne riceve il
+      contenuto;
+\item \texttt{PEER\_2} comunica la riuscita all'aggregatore, che lo aggiunge ai
+      possessori di \texttt{R0} e libera il token di \texttt{PEER\_1}.
 \end{enumerate}
-
-Se durante il download anche \texttt{PEER\_3} richiede \texttt{R0}, l'aggregatore
-trova un solo possessore, il cui token è occupato: la richiesta di \texttt{PEER\_3}
-non viene rifiutata, ma resta in attesa. Al passo 5 la richiesta si sblocca:
-\texttt{R0} ha ora due possessori, \texttt{PEER\_1} e \texttt{PEER\_2}, e
-l'aggregatore assegna a \texttt{PEER\_3} uno dei due con il token libero (nello
-schema \texttt{PEER\_1}); \texttt{PEER\_3} ne riceve l'indirizzo e procede allo
-stesso modo.
-
-Lo schema seguente riporta lo stesso scenario sotto forma di diagramma di sequenza,
-evidenziando l'ordine temporale dei messaggi scambiati tra i nodi e l'aggregatore.
+Se nel frattempo anche \texttt{PEER\_3} chiede \texttt{R0}, la sua richiesta non
+viene rifiutata ma resta in attesa finché un possessore non ha il token libero: al
+passo 4 i possessori diventano due e l'aggregatore ne assegna uno a \texttt{PEER\_3}
+(nel diagramma \texttt{PEER\_1}).
 
 \slideimg[0.6\textwidth]{esempio-download}{Diagramma di sequenza del download di
 \texttt{R0}, con una richiesta concorrente in attesa}
 
-Se invece al passo 4 \texttt{PEER\_1} non possiede più la rilevazione,
-\texttt{PEER\_2} comunica all'aggregatore il fallimento del download. L'aggregatore
-rimuove \texttt{PEER\_1} dai possessori di \texttt{R0}, ne libera il token e propone
-un altro possessore, se esiste. In questo caso non ne esistono altri, e l'aggregatore
-risponde che la rilevazione non è disponibile sulla rete.
+Se invece al passo 3 \texttt{PEER\_1} non possiede più la rilevazione,
+\texttt{PEER\_2} comunica il fallimento: l'aggregatore rimuove \texttt{PEER\_1} dai
+possessori, ne libera il token e propone un altro possessore oppure, se non ne
+esistono, risponde che la rilevazione non è disponibile sulla rete.
 
 \section{Descrizione dettagliata delle singole componenti}
 
@@ -412,12 +397,10 @@ download in corso, poi controlla il nome e chiama \texttt{acquireToken}. Il meto
 esamina i possessori della rilevazione nell'ordine dell'insieme e scarta quelli
 non collegati e il nodo che fa la richiesta; tra i rimanenti sceglie il primo con il
 token libero, ne occupa il token e lo sposta in fondo all'insieme, così che la
-richiesta successiva parta da un altro nodo. La traccia non stabilisce come
-scegliere il nodo: abbiamo adottato questa rotazione perché distribuisce le
-richieste tra i possessori senza messaggi aggiuntivi. Le alternative considerate
-erano scegliere sempre il primo nodo disponibile, che sovraccarica sempre lo stesso,
-e scegliere in base al carico effettivo di ciascun nodo, che richiederebbe
-all'aggregatore informazioni che non possiede. Se tutti i possessori collegati
+richiesta successiva parta da un altro nodo. La traccia non stabilisce come scegliere 
+il nodo: abbiamo adottato questa rotazione 
+perché distribuisce le richieste tra i possessori senza messaggi aggiuntivi, invece
+di sovraccaricare sempre il primo nodo disponibile. Se tutti i possessori collegati
 hanno il token occupato, la sessione resta in attesa all'interno di
 \texttt{acquireToken}; se nessun altro possessore è collegato, il metodo restituisce
 \texttt{null} e la sessione risponde \texttt{NOT\_AVAILABLE}. Negli altri casi la
