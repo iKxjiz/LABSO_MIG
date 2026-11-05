@@ -174,7 +174,12 @@ public class InputHandler implements Runnable {
         remote.println(output);
     }
 
-    private void handleDownload(PrintWriter remote, String[] requestBody) throws IOException {        
+    private void handleDownload(PrintWriter remote, String[] requestBody) throws IOException {  
+        if (dataHandler.getPendingDownload() != null) {
+            System.out.println("Another download is already in progress.");
+            return;
+        }
+        
         if (requestBody.length < 2) {
             System.out.println("Incorrect command usage. \nUsage: download <resource name>");
             return;
