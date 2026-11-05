@@ -2,31 +2,13 @@
 \chapter{Descrizione del progetto consegnato}
 % ===========================================
 
-Il progetto consiste in un sistema distribuito per la condivisione di rilevazioni
-tra nodi sensore. Ciascun nodo sensore mantiene localmente un insieme di rilevazioni
-e può ottenere quelle possedute dagli altri nodi tramite un trasferimento diretto.
-Il coordinamento è affidato a un nodo centrale, l'\textbf{aggregatore}, che mantiene
-l'associazione tra le rilevazioni presenti sulla rete e i nodi che le possiedono,
-senza conservarne il contenuto.
-
-All'avvio, un nodo sensore si registra presso l'aggregatore e gli comunica le
-rilevazioni di cui dispone. Durante l'esecuzione può notificare nuove rilevazioni,
-interrogare l'aggregatore sulle rilevazioni presenti sulla rete e sui nodi attivi,
-e scaricare una rilevazione da un altro nodo. L'aggregatore, attraverso la propria
-console, consente di consultare le rilevazioni disponibili e lo storico dei download,
-e di arrestarne l'esecuzione.
-
-Il sistema è soggetto a vincoli di concorrenza. L'aggregatore gestisce più nodi
-contemporaneamente e accede alla propria tabella in mutua esclusione. Ciascun nodo
-sensore serve invece una sola richiesta di download alla volta: le richieste
-successive vengono messe in attesa anziché rifiutate.
-
 \section{Architettura generale}
 
-Il sistema adotta un'architettura ibrida: le informazioni su quali nodi possiedono
-quali rilevazioni sono centralizzate nell'aggregatore, secondo il modello client-server, 
-mentre il contenuto delle rilevazioni viene trasferito direttamente tra i nodi sensore, 
-secondo il modello peer-to-peer.
+Il progetto realizza un sistema distribuito per la condivisione di rilevazioni tra
+nodi sensore, con un'architettura ibrida: un nodo centrale, l'\textbf{aggregatore},
+sa quali nodi possiedono ciascuna rilevazione, secondo il modello client-server,
+mentre il contenuto delle rilevazioni viene trasferito direttamente tra i nodi
+sensore, secondo il modello peer-to-peer.
 
 \slideimg[0.7\textwidth]{architettura-generale}{Architettura generale: l'aggregatore, i nodi sensore
 e le connessioni tra loro}
