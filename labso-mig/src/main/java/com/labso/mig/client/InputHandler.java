@@ -71,7 +71,7 @@ public class InputHandler implements Runnable {
                 String[] requestBody = request.split("\\s+", 3);
                 
                 if (Thread.interrupted()) {
-                    remote.println("quit");
+                    handleQuit(remote);
                     break;
                 }
                 
