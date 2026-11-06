@@ -67,7 +67,7 @@ public class InputHandler implements Runnable {
             System.out.print("> ");
 
             while (loop && userInput.hasNextLine()) {
-                String request = userInput.nextLine();
+                String request = userInput.nextLine().stripLeading();
                 String[] requestBody = request.split("\\s+", 3);
                 
                 if (Thread.interrupted()) {
