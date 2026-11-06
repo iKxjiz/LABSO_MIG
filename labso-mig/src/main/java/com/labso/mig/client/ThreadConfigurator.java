@@ -1,10 +1,13 @@
 package com.labso.mig.client;
 
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.net.Socket;
 import java.util.concurrent.CountDownLatch;
 
 public class ThreadConfigurator {
     private Socket socket;
+    private PrintWriter aggregatorOut;
     private DataHandler dataHandler;
 
     private CountDownLatch initLatch;
@@ -15,8 +18,9 @@ public class ThreadConfigurator {
 
     private PeerServer peerServerInstance;
 
-    public ThreadConfigurator(Socket socket) {
+    public ThreadConfigurator(Socket socket) throws IOException {
         this.socket = socket;
+        this.aggregatorOut = new PrintWriter(socket.getOutputStream(), true);
         this.dataHandler = new DataHandler();
 
         this.initLatch = new CountDownLatch(1);
@@ -25,7 +29,7 @@ public class ThreadConfigurator {
     }
 
     public Thread getInputHandler() {
-        InputHandler inputHandler = new InputHandler(socket, dataHandler);
+        InputHandler inputHandler = new InputHandler(aggregatorOut, dataHandler);
         inputHandler.setFirstResourcesLatch(firstResourcesLatch);
         inputHandler.setInitLatch(initLatch);
         inputHandler.setServerAvailableLatch(serverAvailableLatch);
@@ -38,6 +42,7 @@ public class ThreadConfigurator {
                 new AggregatorReceiver(socket, inputHandler, dataHandler);
         aggregatorReceiver.setFirstResourcesLatch(firstResourcesLatch);
         aggregatorReceiver.setInitLatch(initLatch);
+        aggregatorReceiver.setAggregatorOut(aggregatorOut);
         return new Thread(aggregatorReceiver);
     }
 

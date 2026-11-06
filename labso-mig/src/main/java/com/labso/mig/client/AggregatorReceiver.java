@@ -23,6 +23,7 @@ public class AggregatorReceiver implements Runnable {
     private Socket socket;
     private Thread sender;
     private DataHandler dataHandler;
+    private PrintWriter out;
 
     private CountDownLatch initLatch;
     private CountDownLatch firstResourcesLatch;
@@ -39,6 +40,10 @@ public class AggregatorReceiver implements Runnable {
     
     public void setFirstResourcesLatch(CountDownLatch firstResourcesLatch) {
         this.firstResourcesLatch = firstResourcesLatch;
+    }
+
+    public void setAggregatorOut(PrintWriter out) {
+        this.out = out;
     }
 
     @Override
@@ -185,7 +190,7 @@ public class AggregatorReceiver implements Runnable {
                         .append(" (IP: ").append(peer.ip())
                         .append(", Port: ").append(peer.port()).append(")\n");
                 }
-                System.out.print(output.toString());
+                printAsync(output.toString());
             }
         } else {
             String errorMsg = responseMessage.getBody(ErrorBody.class).message();
@@ -262,12 +267,7 @@ public class AggregatorReceiver implements Runnable {
     
     // Metodo di utilità per inviare messaggi all'Aggregatore da questo thread
     private void sendToAggregator(Message message) {
-        try {
-            PrintWriter out = new PrintWriter(this.socket.getOutputStream(), true);
-            out.println(message.toJson());
-        } catch (IOException e) {
-            printAsyncError("Unable to send message to the Aggregator: " + e.getMessage());
-        }
+        out.println(message.toJson());
     }
 
     private void handleDownloadFailedResponse(Message responseMessage) throws IOException {

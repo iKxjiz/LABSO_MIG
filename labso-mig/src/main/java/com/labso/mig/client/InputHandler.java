@@ -2,7 +2,6 @@ package com.labso.mig.client;
 
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.net.Socket;
 import java.util.Scanner;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
@@ -16,7 +15,7 @@ import com.labso.mig.shared.body.ResourceNames;
 
 public class InputHandler implements Runnable {
 
-    private Socket socket;
+    private PrintWriter remote;
     private DataHandler dataHandler;
     private Gson gson = new Gson();
 
@@ -26,8 +25,8 @@ public class InputHandler implements Runnable {
 
     private int peerServerPort;
 
-    public InputHandler(Socket socket, DataHandler dataHandler) {
-        this.socket = socket;
+    public InputHandler(PrintWriter remote, DataHandler dataHandler) {
+        this.remote = remote;
         this.dataHandler = dataHandler;
     }
 
@@ -50,7 +49,6 @@ public class InputHandler implements Runnable {
     @Override
     public void run() {
         try (Scanner userInput = new Scanner(System.in)) {
-            PrintWriter remote = new PrintWriter(this.socket.getOutputStream(), true);
             
             //Inizializzazione del peer e comunicazione risorse prepopolate
             try {
