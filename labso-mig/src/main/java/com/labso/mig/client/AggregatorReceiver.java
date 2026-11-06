@@ -23,6 +23,7 @@ public class AggregatorReceiver implements Runnable {
     private Socket socket;
     private Thread sender;
     private DataHandler dataHandler;
+    private PrintWriter out;
 
     private CountDownLatch initLatch;
     private CountDownLatch firstResourcesLatch;
@@ -39,6 +40,10 @@ public class AggregatorReceiver implements Runnable {
     
     public void setFirstResourcesLatch(CountDownLatch firstResourcesLatch) {
         this.firstResourcesLatch = firstResourcesLatch;
+    }
+
+    public void setAggregatorOut(PrintWriter out) {
+        this.out = out;
     }
 
     @Override
@@ -75,15 +80,10 @@ public class AggregatorReceiver implements Runnable {
                         handleDownloadFailedResponse(responseMessage);
                     }
                     case DOWNLOAD_DONE -> {
-                        if (responseMessage.getStatus() == Status.OK) {
-                            printAsync("Token released. Download completed.");
-                        }
+                        handleDownloadDone(responseMessage);
                     }
                     case QUIT -> {
-                        if (responseMessage.getStatus() == Status.OK){
-                            printAsync("Disconnection confirmed by the Aggregator. Shutting down...");
-                            running = false;
-                        }
+                        running = handleQuit(responseMessage);
                     }
                     default -> {
                     }
@@ -96,6 +96,25 @@ public class AggregatorReceiver implements Runnable {
             this.sender.interrupt();
             printAsync("Receiver closed.");
         }
+    }
+
+    private void handleDownloadDone(Message responseMessage) {
+        // Sblocca sempre il download locale, indipendentemente dall'esito
+        dataHandler.setPendingDownload(null);
+        if (responseMessage.getStatus() == Status.OK) {
+            printAsync("Token released. Download completed.");
+        } else if (responseMessage.getStatus() == Status.ERROR) {
+            String errorMsg = responseMessage.getBody(ErrorBody.class).message();
+            printAsyncError("Error releasing token on Aggregator: " + errorMsg);
+        }
+    }
+
+    private boolean handleQuit(Message responseMessage) {
+        if (responseMessage.getStatus() == Status.OK){
+            printAsync("Disconnection confirmed by the Aggregator. Shutting down...");
+            return false;
+        }
+        return true;
     }
 
     private void handleError(Message responseMessage) {
@@ -142,7 +161,7 @@ public class AggregatorReceiver implements Runnable {
             }
             case ERROR -> {
                 String errorMsg = responseMessage.getBody(ErrorBody.class).message();
-                throw new IOException(errorMsg); //da capire se è necessario qua, forse no
+                printAsyncError(errorMsg);
             }
             default -> {
             }
@@ -183,7 +202,7 @@ public class AggregatorReceiver implements Runnable {
                         .append(" (IP: ").append(peer.ip())
                         .append(", Port: ").append(peer.port()).append(")\n");
                 }
-                System.out.print(output.toString());
+                printAsync(output.toString());
             }
         } else {
             String errorMsg = responseMessage.getBody(ErrorBody.class).message();
@@ -202,6 +221,7 @@ public class AggregatorReceiver implements Runnable {
             
         } else if (responseMessage.getStatus() == Status.NOT_AVAILABLE) {
             printAsync("Download cancelled: no available peer has this resource.");
+            dataHandler.setPendingDownload(null);
         } else {
             String errorMsg = responseMessage.getBody(ErrorBody.class).message();
             printAsyncError("Download request error: " + errorMsg);
@@ -226,6 +246,7 @@ public class AggregatorReceiver implements Runnable {
             Scanner p2pIn = new Scanner(p2pSocket.getInputStream());
             PrintWriter p2pOut = new PrintWriter(p2pSocket.getOutputStream(), true)
         ) {
+            p2pSocket.setSoTimeout(5000);
             printAsync("Connected to " + source.peer().id() + ". Requesting data...");
             
             // Inviamo la richiesta al peer (il nome della risorsa)
@@ -242,9 +263,6 @@ public class AggregatorReceiver implements Runnable {
                 // Salvataggio Locale
                 dataHandler.addMeasurement(resourceName, downloadedContent);
                 printAsync("Resource downloaded and saved successfully.");
-                
-                // Resettiamo il download in sospeso
-                dataHandler.setPendingDownload(null);
 
                 // Rilascio del Token (Successo)
                 sendToAggregator(Message.request(RequestType.DOWNLOAD_DONE));
@@ -262,12 +280,7 @@ public class AggregatorReceiver implements Runnable {
     
     // Metodo di utilità per inviare messaggi all'Aggregatore da questo thread
     private void sendToAggregator(Message message) {
-        try {
-            PrintWriter out = new PrintWriter(this.socket.getOutputStream(), true);
-            out.println(message.toJson());
-        } catch (IOException e) {
-            printAsyncError("Unable to send message to the Aggregator: " + e.getMessage());
-        }
+        out.println(message.toJson());
     }
 
     private void handleDownloadFailedResponse(Message responseMessage) throws IOException {

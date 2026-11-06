@@ -2,7 +2,6 @@ package com.labso.mig.client;
 
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.net.Socket;
 import java.util.Scanner;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
@@ -16,7 +15,7 @@ import com.labso.mig.shared.body.ResourceNames;
 
 public class InputHandler implements Runnable {
 
-    private Socket socket;
+    private PrintWriter remote;
     private DataHandler dataHandler;
     private Gson gson = new Gson();
 
@@ -26,8 +25,8 @@ public class InputHandler implements Runnable {
 
     private int peerServerPort;
 
-    public InputHandler(Socket socket, DataHandler dataHandler) {
-        this.socket = socket;
+    public InputHandler(PrintWriter remote, DataHandler dataHandler) {
+        this.remote = remote;
         this.dataHandler = dataHandler;
     }
 
@@ -50,7 +49,6 @@ public class InputHandler implements Runnable {
     @Override
     public void run() {
         try (Scanner userInput = new Scanner(System.in)) {
-            PrintWriter remote = new PrintWriter(this.socket.getOutputStream(), true);
             
             //Inizializzazione del peer e comunicazione risorse prepopolate
             try {
@@ -69,11 +67,11 @@ public class InputHandler implements Runnable {
             System.out.print("> ");
 
             while (loop && userInput.hasNextLine()) {
-                String request = userInput.nextLine();
+                String request = userInput.nextLine().stripLeading();
                 String[] requestBody = request.split("\\s+", 3);
                 
                 if (Thread.interrupted()) {
-                    remote.println("quit");
+                    handleQuit(remote);
                     break;
                 }
                 
@@ -161,21 +159,33 @@ public class InputHandler implements Runnable {
     private void handleAdd(PrintWriter remote, String[] requestBody) throws IOException {
         final String USAGE_ERROR_MSG = "Incorrect command usage. \n"
                 + "Usage: add <resource name> <content>";
-        if (requestBody.length < 3) {
+
+        if (requestBody.length < 3 || requestBody[2].isBlank()) {
             System.err.println(USAGE_ERROR_MSG);
             return;
         }
 
         String resourceName = requestBody[1];
         String resourceContent = requestBody[2];
+
+        if (resourceName.equals(dataHandler.getPendingDownload())) {
+            System.err.println("Cannot add or overwrite a resource currently being downloaded.");
+            return;
+        }
+
         System.out.println(dataHandler.addMeasurement(resourceName, resourceContent));
 
         String output = outputWithBody(RequestType.ADD_RESOURCE, new ResourceName(resourceName));
         remote.println(output);
     }
 
-    private void handleDownload(PrintWriter remote, String[] requestBody) throws IOException {        
-        if (requestBody.length < 2) {
+    private void handleDownload(PrintWriter remote, String[] requestBody) throws IOException {  
+        if (dataHandler.getPendingDownload() != null) {
+            System.out.println("Another download is already in progress.");
+            return;
+        }
+        
+        if (requestBody.length != 2 || requestBody[1].isBlank()) {
             System.out.println("Incorrect command usage. \nUsage: download <resource name>");
             return;
         }
