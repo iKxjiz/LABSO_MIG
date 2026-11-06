@@ -16,6 +16,9 @@ import com.google.gson.GsonBuilder;
 
 public class DataHandler{
 
+    /**
+     * Struttura dati interna per la memorizzazione delle misurazioni locali in memoria.
+     */
     private static class LocalMeasurements {
         private LinkedHashMap<String, String> measurements;
 
@@ -35,6 +38,11 @@ public class DataHandler{
            return this.measurements.get(key);
         }
 
+        /**
+         * Metodo che restituisce la rappresentazione testuale dell'elenco delle misurazioni.
+         * 
+         * @return la stringa formattata contenente le chiavi delle misurazioni.
+         */
         @Override 
         public String toString() {
             StringBuilder output = new StringBuilder("Measurements: \n");
@@ -65,18 +73,39 @@ public class DataHandler{
     // Variabile di stato che memorizza temporaneamente il nome della risorsa in fase di richiesta
     private volatile String pendingDownload = null;
 
+    /**
+     * Metodo che permette di impostare il nome della risorsa attualmente in fase di download.
+     * 
+     * @param resourceName il nome della risorsa richiesta.
+     */
     public void setPendingDownload(String resourceName) {
         this.pendingDownload = resourceName;
     }
 
+    /**
+     * Metodo che restituisce il nome della risorsa attualmente in fase di download.
+     * 
+     * @return il nome della risorsa in download, oppure null se non vi sono download attivi.
+     */
     public String getPendingDownload() {
         return this.pendingDownload;
     }
 
+    /**
+     * Costruttore della classe DataHandler.
+     * Inizializza lo stato del gestore dati come non inizializzato.
+     */
     public DataHandler() {
         this.isInitialized = false;
     }
 
+    /**
+     * Metodo che si occupa di inizializzare il gestore dati associando il file JSON
+     * corrispondente all'identità del peer, caricando i dati esistenti o creandone uno vuoto.
+     * 
+     * @param peerIdentity l'identità assegnata al peer.
+     * @throws IOException in caso di errore durante la creazione o la lettura del file.
+     */
     public void initialize(String peerIdentity) throws IOException{
         createDirectory();
 
@@ -174,9 +203,11 @@ public class DataHandler{
 
     /**
      * Metodo che permette di salvare la mappa di misurazioni
-     * su file [nome_peer].json.
+     * su file [nome_peer].json. Il metodo permette la scrittura
+     * da parte di un singolo thread per volta, seguendo le regole del ReentrantRWLock.
      * 
-     * @throws IOException
+     * @return il messaggio di avvenuta scrittura del file.
+     * @throws IOException in caso di errore nella scrittura su file.
      */
     private String save() throws IOException{
         WRITE_LOCK.lock();
@@ -188,6 +219,11 @@ public class DataHandler{
         }
     }
 
+    /**
+     * Metodo che permette di verificare se il gestore dati è stato inizializzato.
+     * 
+     * @return true se il DataHandler è inizializzato, false altrimenti.
+     */
     public boolean isInitialized() {
         return this.isInitialized;
     }
@@ -238,6 +274,11 @@ public class DataHandler{
 
     /**
      * Recupera il contenuto di una specifica misurazione in modo thread-safe.
+     * Il metodo permette la lettura da parte di molteplici lettori,
+     * seguendo le regole del ReentrantRWLock.
+     * 
+     * @param key il nome della misurazione da recuperare.
+     * @return il valore della misurazione associata, oppure null se non presente.
      */
     public String getMeasurement(String key) {
         READ_LOCK.lock();
