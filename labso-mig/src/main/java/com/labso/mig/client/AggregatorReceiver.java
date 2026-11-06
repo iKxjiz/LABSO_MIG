@@ -18,6 +18,11 @@ import com.labso.mig.shared.body.PeerAddress;
 import com.labso.mig.shared.body.PeerList;
 import com.labso.mig.shared.body.RemoteResources;
 
+/**
+ * Thread dedicato alla ricezione e gestione asincrona dei messaggi inviati dall'Aggregatore.
+ * Interpreta le risposte del protocollo, coordina le sincronizzazioni tramite latch
+ * ed orchestra le operazioni di download P2P.
+ */
 public class AggregatorReceiver implements Runnable {
 
     private Socket socket;
@@ -28,24 +33,50 @@ public class AggregatorReceiver implements Runnable {
     private CountDownLatch initLatch;
     private CountDownLatch firstResourcesLatch;
 
+    /**
+     * Costruttore della classe AggregatorReceiver.
+     * 
+     * @param s il socket connesso all'Aggregatore.
+     * @param sender il thread di input (InputHandler) da interrompere alla chiusura.
+     * @param dataHandler il gestore delle misurazioni locali.
+     */
     public AggregatorReceiver(Socket s, Thread sender, DataHandler dataHandler) {
         this.socket = s;
         this.sender = sender;
         this.dataHandler = dataHandler;
     }
 
+    /**
+     * Imposta il latch di sincronizzazione per notificare l'avvenuta inizializzazione del peer.
+     * 
+     * @param initLatch il CountDownLatch di inizializzazione.
+     */
     public void setInitLatch(CountDownLatch initLatch) {
         this.initLatch = initLatch;
     }
     
+    /**
+     * Imposta il latch di sincronizzazione per notificare l'esito della prima comunicazione risorse.
+     * 
+     * @param firstResourcesLatch il CountDownLatch per le risorse iniziali.
+     */
     public void setFirstResourcesLatch(CountDownLatch firstResourcesLatch) {
         this.firstResourcesLatch = firstResourcesLatch;
     }
 
+    /**
+     * Imposta il canale di invio messaggi verso l'Aggregatore.
+     * 
+     * @param out il PrintWriter verso l'Aggregatore.
+     */
     public void setAggregatorOut(PrintWriter out) {
         this.out = out;
     }
 
+    /**
+     * Avvia il ciclo continuo di ricezione dei messaggi provenienti dall'Aggregatore,
+     * smistando ogni messaggio al metodo helper corrispondente in base al RequestType.
+     */
     @Override
     public void run() {
         try (Scanner from = new Scanner(this.socket.getInputStream())) {
@@ -98,6 +129,11 @@ public class AggregatorReceiver implements Runnable {
         }
     }
 
+    /**
+     * Gestisce la notifica di rilascio del token di download e resetta lo stato di download pendente.
+     * 
+     * @param responseMessage il messaggio ricevuto dall'Aggregatore.
+     */
     private void handleDownloadDone(Message responseMessage) {
         // Sblocca sempre il download locale, indipendentemente dall'esito
         dataHandler.setPendingDownload(null);
@@ -109,6 +145,12 @@ public class AggregatorReceiver implements Runnable {
         }
     }
 
+    /**
+     * Gestisce la risposta di conferma disconnessione inviata dall'Aggregatore.
+     * 
+     * @param responseMessage il messaggio ricevuto dall'Aggregatore.
+     * @return false se la disconnessione è confermata, true altrimenti.
+     */
     private boolean handleQuit(Message responseMessage) {
         if (responseMessage.getStatus() == Status.OK){
             printAsync("Disconnection confirmed by the Aggregator. Shutting down...");
@@ -117,6 +159,11 @@ public class AggregatorReceiver implements Runnable {
         return true;
     }
 
+    /**
+     * Gestisce e visualizza i messaggi di errore o con tipo richiesta non valido.
+     * 
+     * @param responseMessage il messaggio di errore ricevuto.
+     */
     private void handleError(Message responseMessage) {
         if (responseMessage.getStatus() == Status.ERROR) {
             String errorMsg = responseMessage.getBody(ErrorBody.class).message();
@@ -126,6 +173,13 @@ public class AggregatorReceiver implements Runnable {
         }
     }
 
+    /**
+     * Gestisce l'esito dell'inizializzazione del peer inizializzando il DataHandler locale
+     * e sbloccando il latch di inizializzazione.
+     * 
+     * @param responseMessage il messaggio contenente l'ID assegnato al peer.
+     * @throws IOException in caso di errore nell'inizializzazione o messaggio di errore ricevuto.
+     */
     private void handlePeerInitialization(Message responseMessage) throws IOException{
         if (responseMessage.getStatus() == Status.OK) {
             AssignedId assignedId = responseMessage.getBody(AssignedId.class);
@@ -138,6 +192,12 @@ public class AggregatorReceiver implements Runnable {
         }
     }
 
+    /**
+     * Gestisce l'esito dell'invio iniziale delle risorse locali, sbloccando il relativo latch.
+     * 
+     * @param responseMessage il messaggio di risposta dell'Aggregatore.
+     * @throws IOException in caso di stato di errore nella risposta.
+     */
     private void handleAddResources(Message responseMessage) throws IOException {
         if (responseMessage.getStatus() == Status.OK) {
             firstResourcesLatch.countDown();
@@ -147,6 +207,12 @@ public class AggregatorReceiver implements Runnable {
         }
     }
 
+    /**
+     * Gestisce la risposta all'aggiunta di una singola risorsa comunicata all'Aggregatore.
+     * 
+     * @param responseMessage il messaggio contenente l'esito dell'operazione.
+     * @throws IOException in caso di errore durante la gestione della risposta.
+     */
     private void handleAddResource(Message responseMessage) throws IOException {
         final String MSG_OK = "Resource added to both Aggregator and Peer successfully";
         final String MSG_ALRP = "Resource was already present in the Aggregator," +
@@ -168,6 +234,13 @@ public class AggregatorReceiver implements Runnable {
         }
     }
 
+    /**
+     * Gestisce la risposta al comando di visualizzazione delle risorse remote,
+     * formattando l'elenco delle risorse e dei rispettivi peer possessori.
+     * 
+     * @param responseMessage il messaggio contenente la mappa delle risorse remote.
+     * @throws IOException in caso di errore nella lettura del corpo del messaggio.
+     */
     private void handleListData(Message responseMessage) throws IOException {
         if (responseMessage.getStatus() == Status.OK) {
             RemoteResources remoteResources = 
@@ -188,6 +261,11 @@ public class AggregatorReceiver implements Runnable {
         }
     }
 
+    /**
+     * Gestisce la risposta al comando di elenco peer, visualizzando l'elenco dei peer connessi.
+     * 
+     * @param responseMessage il messaggio contenente la lista dei nodi peer attivi.
+     */
     private void handleListPeersResponse(Message responseMessage) {
         if (responseMessage.getStatus() == Status.OK) {
             PeerList peerListBody = responseMessage.getBody(PeerList.class);
@@ -210,6 +288,13 @@ public class AggregatorReceiver implements Runnable {
         }
     }
 
+    /**
+     * Gestisce la risposta dell'Aggregatore alla richiesta di download di una risorsa,
+     * avviando il download P2P se autorizzato con token.
+     * 
+     * @param responseMessage il messaggio contenente le coordinate del peer possessore e il token.
+     * @throws IOException in caso di errore di I/O.
+     */
     private void handleDownloadRequestResponse(Message responseMessage) throws IOException {
         if (responseMessage.getStatus() == Status.OK) {
             // L'Aggregatore ci ha fornito il token e il peer target
@@ -229,6 +314,13 @@ public class AggregatorReceiver implements Runnable {
         }
     }
 
+    /**
+     * Esegue la connessione P2P verso il peer possessore per scaricare la risorsa richiesta,
+     * salvandola localmente e notificando l'Aggregatore del risultato.
+     * 
+     * @param source informazioni sull'indirizzo e la porta del peer target.
+     * @param originalMessage il messaggio originale di risposta con il token.
+     */
     private void executeP2PDownload(DownloadSource source, Message originalMessage) {
         String targetIp = source.peer().ip();
         int targetPort = source.peer().port();
@@ -279,10 +371,22 @@ public class AggregatorReceiver implements Runnable {
     }
     
     // Metodo di utilità per inviare messaggi all'Aggregatore da questo thread
+    /**
+     * Metodo di utilità che serializza ed invia un messaggio all'Aggregatore.
+     * 
+     * @param message il messaggio da trasmettere.
+     */
     private void sendToAggregator(Message message) {
         out.println(message.toJson());
     }
 
+    /**
+     * Gestisce l'assegnazione di un nodo alternativo da parte dell'Aggregatore
+     * in seguito a un fallimento del download P2P.
+     * 
+     * @param responseMessage il messaggio contenente il nuovo nodo sorgente.
+     * @throws IOException in caso di errore durante il retry del download.
+     */
     private void handleDownloadFailedResponse(Message responseMessage) throws IOException {
         // Se arriviamo qui, significa che avevamo inviato un DOWNLOAD_FAILED e l'Aggregatore
         // ci ha proposto un *nuovo* nodo. La struttura della risposta è la stessa di DOWNLOAD_REQUEST.
@@ -291,11 +395,21 @@ public class AggregatorReceiver implements Runnable {
     }
 
     // ---- Helpers ----
+    /**
+     * Metodo helper per stampare messaggi informativi asincroni preservando il prompt.
+     * 
+     * @param message il messaggio da visualizzare.
+     */
     private void printAsync(String message) {
         System.out.println("\n" + message);
         System.out.print("> ");
     }
     
+    /**
+     * Metodo helper per stampare messaggi di errore asincroni preservando il prompt.
+     * 
+     * @param message il messaggio di errore da visualizzare su standard error.
+     */
     private void printAsyncError(String message) {
         System.err.println("\n" + message);
         System.out.print("> ");
