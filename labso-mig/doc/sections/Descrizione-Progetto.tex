@@ -122,9 +122,29 @@ dell'aggregatore non interrompa il servizio verso i nodi. Fornisce i comandi
 dell'aggregatore).
 
 \subsection{Struttura del nodo sensore}
-% SECONDO ME DA TENERE COSÌ
-\slideimg[0.9\textwidth]{peer-blocchi}{Struttura del peer: "thread" e strutture
+
+Anche il nodo sensore opera in modo concorrente: deve consentire l'uso interattivo
+della console, mantenere la comunicazione con l'aggregatore e rispondere alle
+richieste di download degli altri nodi senza blocchi reciproci.
+
+\slideimg[0.75\textwidth]{peer-blocchi}{Struttura del nodo sensore: thread e strutture
 condivise}
+[in azzurro i thread, in arancione la risorsa condivisa. Le frecce indicano lo
+scambio di messaggi e gli accessi ai dati.]
+
+L'attività del nodo è suddivisa su tre thread principali:
+\begin{itemize}
+\item la \textbf{console e invio}, che acquisisce i comandi dell'utente e trasmette le
+      richieste all'aggregatore;
+\item il \textbf{ricevitore dall'aggregatore}, che riceve le risposte ed esegue i
+      download diretti contattando i nodi sorgente indicati;
+\item il \textbf{server P2P}, in ascolto su una porta dedicata per soddisfare le
+      richieste di trasferimento provenienti dagli altri peer.
+\end{itemize}
+Tutti i thread fanno capo a un'unica struttura condivisa, il \textbf{gestore dei
+dati}, che conserva le misurazioni locali in memoria e su file; l'accesso concorrente
+è regolato da un lock in lettura/scrittura, consentendo letture parallele e
+scritture in mutua esclusione.
 
 \subsection{Un esempio: il download di una rilevazione}
 
