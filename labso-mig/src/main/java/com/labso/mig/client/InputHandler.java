@@ -13,6 +13,11 @@ import com.labso.mig.shared.body.Registration;
 import com.labso.mig.shared.body.ResourceName;
 import com.labso.mig.shared.body.ResourceNames;
 
+/**
+ * Thread dedicato alla gestione dell'input utente da console e all'inoltro comandi.
+ * Gestisce l'inizializzazione del peer con l'Aggregatore, elabora i comandi utente
+ * ed interagisce con il DataHandler locale.
+ */
 public class InputHandler implements Runnable {
 
     private PrintWriter remote;
@@ -25,27 +30,58 @@ public class InputHandler implements Runnable {
 
     private int peerServerPort;
 
+    /**
+     * Costruttore della classe InputHandler.
+     * 
+     * @param remote il canale PrintWriter verso l'Aggregatore.
+     * @param dataHandler il gestore dei dati locali del peer.
+     */
     public InputHandler(PrintWriter remote, DataHandler dataHandler) {
         this.remote = remote;
         this.dataHandler = dataHandler;
     }
 
+    /**
+     * Imposta il latch di sincronizzazione che segnala la disponibilità del server P2P.
+     * 
+     * @param serverAvailableLatch il CountDownLatch del server P2P.
+     */
     public void setServerAvailableLatch(CountDownLatch serverAvailableLatch) {
         this.serverAvailableLatch = serverAvailableLatch;
     }
 
+    /**
+     * Imposta il latch di sincronizzazione che segnala l'avvenuta inizializzazione dall'Aggregatore.
+     * 
+     * @param initLatch il CountDownLatch di inizializzazione.
+     */
     public void setInitLatch(CountDownLatch initLatch) {
         this.initLatch = initLatch;
     }
 
+    /**
+     * Imposta il latch di sincronizzazione per la conferma della registrazione iniziale delle risorse.
+     * 
+     * @param firstResourcesLatch il CountDownLatch della prima comunicazione risorse.
+     */
     public void setFirstResourcesLatch(CountDownLatch firstResourcesLatch) {
         this.firstResourcesLatch = firstResourcesLatch;
     }
 
+    /**
+     * Imposta la porta su cui il server P2P locale è in ascolto.
+     * 
+     * @param peerServerPort la porta del server P2P.
+     */
     public void setPeerServerPort(int peerServerPort) {
         this.peerServerPort = peerServerPort;
     }
 
+    /**
+     * Avvia il ciclo di attesa della sincronizzazione iniziale e di lettura dell'input utente.
+     * Interpreta i comandi inseriti da terminale (listdata, listpeers, add, download, quit)
+     * e ne coordina l'esecuzione.
+     */
     @Override
     public void run() {
         try (Scanner userInput = new Scanner(System.in)) {
@@ -110,17 +146,32 @@ public class InputHandler implements Runnable {
         }
     }
 
+    /**
+     * Invia all'Aggregatore la richiesta di inizializzazione del peer con la porta P2P locale.
+     * 
+     * @param remote il canale PrintWriter verso l'Aggregatore.
+     */
     private void initializePeer(PrintWriter remote) {
         String output = 
             outputWithBody(RequestType.PEER_INITIALIZATION, new Registration(peerServerPort));
         remote.println(output);
     }
 
+    /**
+     * Invia all'Aggregatore la richiesta di disconnessione (quit).
+     * 
+     * @param remote il canale PrintWriter verso l'Aggregatore.
+     */
     private void handleQuit(PrintWriter remote) {
         Message quitMessage = Message.request(RequestType.QUIT);
         remote.println(quitMessage.toJson());
     } 
 
+    /**
+     * Invia all'Aggregatore l'elenco iniziale delle misurazioni possedute localmente.
+     * 
+     * @param remote il canale PrintWriter verso l'Aggregatore.
+     */
     private void handleFirstComm(PrintWriter remote) {
         Set<String> initialMeasurements = this.dataHandler.getLocalMeasurementsSet();
         String output =
@@ -128,6 +179,13 @@ public class InputHandler implements Runnable {
         remote.println(output);
     }
 
+    /**
+     * Gestisce il comando "listdata", stampando le misurazioni locali o
+     * richiedendo la lista delle risorse remote all'Aggregatore.
+     * 
+     * @param remote il canale PrintWriter verso l'Aggregatore.
+     * @param requestBody gli argomenti del comando inserito dall'utente.
+     */
     private void handleListdata(PrintWriter remote, String[] requestBody) {
         final String USAGE_ERROR_MSG = "Incorrect command usage. \n"
                 + "Usage: listdata <local|remote>";
@@ -151,11 +209,24 @@ public class InputHandler implements Runnable {
         }
     }
 
+    /**
+     * Invia all'Aggregatore la richiesta per elencare i peer attualmente connessi.
+     * 
+     * @param remote il canale PrintWriter verso l'Aggregatore.
+     */
     private void handleListPeers(PrintWriter remote) {
         Message request = Message.request(RequestType.LIST_PEERS);
         remote.println(request.toJson());
     }
 
+    /**
+     * Gestisce il comando "add", salvando la nuova misurazione nel DataHandler locale
+     * e notificando l'Aggregatore dell'aggiunta della risorsa.
+     * 
+     * @param remote il canale PrintWriter verso l'Aggregatore.
+     * @param requestBody gli argomenti del comando contenenti nome e contenuto della risorsa.
+     * @throws IOException in caso di errore nel salvataggio su file della risorsa.
+     */
     private void handleAdd(PrintWriter remote, String[] requestBody) throws IOException {
         final String USAGE_ERROR_MSG = "Incorrect command usage. \n"
                 + "Usage: add <resource name> <content>";
@@ -179,6 +250,14 @@ public class InputHandler implements Runnable {
         remote.println(output);
     }
 
+    /**
+     * Gestisce il comando "download", verificando i vincoli di download e richiedendo
+     * il token di download all'Aggregatore.
+     * 
+     * @param remote il canale PrintWriter verso l'Aggregatore.
+     * @param requestBody gli argomenti del comando contenenti il nome della risorsa richiesta.
+     * @throws IOException in caso di errore di comunicazione.
+     */
     private void handleDownload(PrintWriter remote, String[] requestBody) throws IOException {  
         if (dataHandler.getPendingDownload() != null) {
             System.out.println("Another download is already in progress.");
@@ -211,6 +290,14 @@ public class InputHandler implements Runnable {
     // --- --- --- ---
     // --- Helpers ---
     // --- --- --- ---
+    
+    /**
+     * Metodo helper che crea e serializza in formato JSON un messaggio con tipo di richiesta e payload.
+     * 
+     * @param requestType il tipo di richiesta da includere nel messaggio.
+     * @param body il payload associato alla richiesta.
+     * @return la stringa JSON corrispondente al messaggio.
+     */
     private String outputWithBody(RequestType requestType, Object body) {
         Message message = Message.request(requestType, body);
         return message.toJson();
