@@ -234,6 +234,7 @@ public class AggregatorReceiver implements Runnable {
             Scanner p2pIn = new Scanner(p2pSocket.getInputStream());
             PrintWriter p2pOut = new PrintWriter(p2pSocket.getOutputStream(), true)
         ) {
+            p2pSocket.setSoTimeout(5000);
             printAsync("Connected to " + source.peer().id() + ". Requesting data...");
             
             // Inviamo la richiesta al peer (il nome della risorsa)

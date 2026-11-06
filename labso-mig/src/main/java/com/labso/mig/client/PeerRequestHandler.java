@@ -20,6 +20,7 @@ public class PeerRequestHandler implements Runnable{
             Scanner in = new Scanner(socket.getInputStream());
             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)
         ) {
+            socket.setSoTimeout(5000);
             if (in.hasNextLine()) {
                 // 1. Legge il nome della risorsa richiesta dal peer downloader
                 String requestedResource = in.nextLine();
@@ -39,7 +40,8 @@ public class PeerRequestHandler implements Runnable{
             }
         } catch (IOException e) {
             printAsyncError("Exception occurred during P2P transfer: " + e.getMessage());
-        } finally {
+        }
+        finally {
             try {
                 socket.close();
             } catch (IOException e) {
