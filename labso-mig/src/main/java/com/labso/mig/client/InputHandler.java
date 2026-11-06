@@ -159,13 +159,20 @@ public class InputHandler implements Runnable {
     private void handleAdd(PrintWriter remote, String[] requestBody) throws IOException {
         final String USAGE_ERROR_MSG = "Incorrect command usage. \n"
                 + "Usage: add <resource name> <content>";
-        if (requestBody.length < 3) {
+
+        if (requestBody.length < 3 || requestBody[2].isBlank()) {
             System.err.println(USAGE_ERROR_MSG);
             return;
         }
 
         String resourceName = requestBody[1];
         String resourceContent = requestBody[2];
+
+        if (resourceName.equals(dataHandler.getPendingDownload())) {
+            System.err.println("Cannot add or overwrite a resource currently being downloaded.");
+            return;
+        }
+
         System.out.println(dataHandler.addMeasurement(resourceName, resourceContent));
 
         String output = outputWithBody(RequestType.ADD_RESOURCE, new ResourceName(resourceName));
@@ -178,7 +185,7 @@ public class InputHandler implements Runnable {
             return;
         }
         
-        if (requestBody.length < 2) {
+        if (requestBody.length != 2 || requestBody[1].isBlank()) {
             System.out.println("Incorrect command usage. \nUsage: download <resource name>");
             return;
         }

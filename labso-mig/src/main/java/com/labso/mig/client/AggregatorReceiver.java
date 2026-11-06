@@ -80,17 +80,10 @@ public class AggregatorReceiver implements Runnable {
                         handleDownloadFailedResponse(responseMessage);
                     }
                     case DOWNLOAD_DONE -> {
-                        if (responseMessage.getStatus() == Status.OK) {
-                            printAsync("Token released. Download completed.");
-                            // Resettiamo il download in sospeso
-                            dataHandler.setPendingDownload(null);
-                        }
+                        handleDownloadDone(responseMessage);
                     }
                     case QUIT -> {
-                        if (responseMessage.getStatus() == Status.OK){
-                            printAsync("Disconnection confirmed by the Aggregator. Shutting down...");
-                            running = false;
-                        }
+                        running = handleQuit(responseMessage);
                     }
                     default -> {
                     }
@@ -103,6 +96,25 @@ public class AggregatorReceiver implements Runnable {
             this.sender.interrupt();
             printAsync("Receiver closed.");
         }
+    }
+
+    private void handleDownloadDone(Message responseMessage) {
+        // Sblocca sempre il download locale, indipendentemente dall'esito
+        dataHandler.setPendingDownload(null);
+        if (responseMessage.getStatus() == Status.OK) {
+            printAsync("Token released. Download completed.");
+        } else if (responseMessage.getStatus() == Status.ERROR) {
+            String errorMsg = responseMessage.getBody(ErrorBody.class).message();
+            printAsyncError("Error releasing token on Aggregator: " + errorMsg);
+        }
+    }
+
+    private boolean handleQuit(Message responseMessage) {
+        if (responseMessage.getStatus() == Status.OK){
+            printAsync("Disconnection confirmed by the Aggregator. Shutting down...");
+            return false;
+        }
+        return true;
     }
 
     private void handleError(Message responseMessage) {
