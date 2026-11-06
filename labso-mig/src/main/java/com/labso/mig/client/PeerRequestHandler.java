@@ -5,15 +5,29 @@ import java.io.PrintWriter;
 import java.net.Socket;
 import java.util.Scanner;
 
+/**
+ * Gestore dedicato all'elaborazione di una singola richiesta P2P da parte di un peer.
+ * Riceve il nome della risorsa richiesta, la recupera dal DataHandler e la invia al richiedente.
+ */
 public class PeerRequestHandler implements Runnable{
     private final Socket socket;
     private final DataHandler dataHandler;
 
+    /**
+     * Costruttore della classe PeerRequestHandler.
+     * 
+     * @param socket il socket della connessione TCP con il peer richiedente.
+     * @param dataHandler il gestore delle misurazioni locali da cui prelevare i dati.
+     */
     public PeerRequestHandler(Socket socket, DataHandler dataHandler) {
         this.socket = socket;
         this.dataHandler = dataHandler;
     }
 
+    /**
+     * Esegue la gestione della richiesta P2P leggendo la risorsa desiderata,
+     * verificandone la presenza in modo thread-safe e trasmettendola al peer.
+     */
     @Override
     public void run() {
         try (
@@ -51,11 +65,21 @@ public class PeerRequestHandler implements Runnable{
     }
 
     // ---- Helpers ----
+    /**
+     * Metodo helper per stampare messaggi informativi asincroni preservando il prompt.
+     * 
+     * @param message il messaggio da visualizzare.
+     */
     private void printAsync(String message) {
         System.out.println("\n" + message);
         System.out.print("> ");
     }
     
+    /**
+     * Metodo helper per stampare messaggi di errore asincroni preservando il prompt.
+     * 
+     * @param message il messaggio di errore da visualizzare su standard error.
+     */
     private void printAsyncError(String message) {
         System.err.println("\n" + message);
         System.out.print("> ");
