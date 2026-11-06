@@ -149,7 +149,7 @@ public class AggregatorReceiver implements Runnable {
             }
             case ERROR -> {
                 String errorMsg = responseMessage.getBody(ErrorBody.class).message();
-                throw new IOException(errorMsg); //da capire se è necessario qua, forse no
+                printAsyncError(errorMsg);
             }
             default -> {
             }
