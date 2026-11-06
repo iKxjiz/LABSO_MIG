@@ -2,8 +2,12 @@ package com.labso.mig.aggregator;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
 import java.net.Socket;
 import java.time.LocalTime;
+import java.util.Enumeration;
 import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
@@ -158,9 +162,38 @@ public class ClientHandler implements Runnable {
             return; 
         }
 
-        String ip = socket.getInetAddress().getHostAddress(); 
+        String ip = resolvePeerIp(); 
         peerId = table.registerPeer(body.previousId(), ip, body.port());
         out.println(Message.response(type, Status.OK, new AssignedId(peerId)).toJson()); 
+    }
+
+    /** Restituisce l'IP del peer; se è in loopback, cerca l'IP reale della macchina sulla LAN */
+    private String resolvePeerIp() {
+        InetAddress clientAddr = socket.getInetAddress();
+        if (!clientAddr.isLoopbackAddress()) {
+            return clientAddr.getHostAddress();
+        }
+        try {
+            Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
+            while (interfaces.hasMoreElements()) {
+                NetworkInterface iface = interfaces.nextElement();
+                if (!iface.isUp() || iface.isLoopback() || iface.isVirtual()) {
+                    continue;
+                }
+                Enumeration<InetAddress> addresses = iface.getInetAddresses();
+                while (addresses.hasMoreElements()) {
+                    InetAddress addr = addresses.nextElement();
+                    // Seleziona il primo indirizzo IPv4 locale (es. 192.168.x.x, 10.x.x.x)
+                    if (addr instanceof Inet4Address && addr.isSiteLocalAddress()) {
+                        return addr.getHostAddress();
+                    }
+                }
+            }
+            return InetAddress.getLocalHost().getHostAddress();
+        } catch ( Exception e ) {
+            // Fallback in caso non ci siano interfacce di rete attive
+            return clientAddr.getHostAddress();
+        }
     }
 
     /** Aggiunge una rilevazione del peer: ALREADY_PRESENT se ce l'aveva già */
