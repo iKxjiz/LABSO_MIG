@@ -3,7 +3,18 @@ package com.labso.mig.client;
 import java.net.ConnectException;
 import java.net.Socket;
 
+/**
+ * Classe principale del client (nodo peer).
+ * Gestisce la connessione con l'Aggregatore, avvia i thread di gestione dell'input,
+ * di ricezione dei messaggi e del server P2P, coordinandone l'arresto.
+ */
 public class Client {
+    /**
+     * Avvia il client connettendosi all'Aggregatore specificato tramite indirizzo e porta.
+     * Coordina l'inizializzazione e il ciclo di vita dei thread di supporto.
+     * 
+     * @param args argomenti passati da riga di comando (host e porta dell'Aggregatore).
+     */
     public static void main(String[] args) {
         if (args.length < 2) {
             System.err.println("Usage: java Client <host> <port>");

@@ -5,6 +5,10 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.concurrent.CountDownLatch;
 
+/**
+ * Server TCP del nodo peer per l'ascolto e la gestione delle richieste P2P.
+ * Accetta sequenzialmente connessioni da altri peer per il trasferimento dati.
+ */
 public class PeerServer implements Runnable {
     private final DataHandler dataHandler;
     private int localPort;
@@ -16,12 +20,24 @@ public class PeerServer implements Runnable {
     // Variabile di istanza per permettere la chiusura asincrona
     private ServerSocket serverSocket;
 
+    /**
+     * Costruttore della classe PeerServer.
+     * 
+     * @param dataHandler il gestore delle misurazioni locali.
+     * @param serverAvailableLatch latch per sincronizzare la disponibilità del server P2P.
+     * @param inputHandler gestore dell'input a cui notificare la porta assegnata.
+     */
     public PeerServer(DataHandler dataHandler, CountDownLatch serverAvailableLatch, InputHandler inputHandler) {
         this.dataHandler = dataHandler;
         this.serverAvailableLatch = serverAvailableLatch;
         this.inputHandler = inputHandler;
     }
 
+    /**
+     * Avvia il server P2P aprendo un ServerSocket su una porta effimera.
+     * Notifica la porta all'InputHandler, sblocca il latch di disponibilità
+     * e gestisce in ciclo sequenziale le connessioni in arrivo.
+     */
     @Override
     public void run() {
         // Avvia il server su una porta effimera libera
@@ -49,10 +65,19 @@ public class PeerServer implements Runnable {
         }
     }
 
+    /**
+     * Metodo che permette di ottenere la porta locale su cui il server P2P è in ascolto.
+     * 
+     * @return la porta TCP locale.
+     */
     public int getLocalPort() {
         return this.localPort;
     }
 
+    /**
+     * Metodo che si occupa di chiudere il ServerSocket per sbloccare la accept()
+     * e consentire l'arresto del server P2P.
+     */
     // Sblocca la accept() chiudendo il socket e avvia l'arresto del thread
     public void stopServer(){
         if(this.serverSocket != null && !this.serverSocket.isClosed()){
